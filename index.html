@@ -408,19 +408,24 @@ function gelijkwaardig(orig, antw, invoerVars){
 function maakGrafiek(cfg, opties = {}){
   const W = 560, m = {l: 54, r: 40, t: 30, b: 50};
   const [x0, x1] = cfg.x, [y0, y1] = cfg.y;
+  const labx0 = cfg.labX || cfg.xs, laby0 = cfg.labY || cfg.ys;
+  /* zaagtand: begint een as niet bij 0, dan staat er onderaan (of links) toch een 0,
+     daarna een zaagtand en dan de getallen met overal dezelfde stapgrootte. */
+  const zaagY = y0 > 1e-9 && !cfg.geenZaag, zaagX = x0 > 1e-9 && !cfg.geenZaagX;
+  const yb = zaagY ? y0 - laby0 : y0, xb = zaagX ? x0 - labx0 : x0;
   /* roosterpapier: vierkante hokjes. De hoogte volgt uit de breedte van een hokje.
      Voor de verticale as kiest de app een hokjesgrootte die past bij de getallen op de as. */
-  const gx = cfg.gridX || cfg.xs, laby0 = cfg.labY || cfg.ys, cel = (W - m.l - m.r) / ((x1 - x0) / gx);
+  const gx = cfg.gridX || cfg.xs, cel = (W - m.l - m.r) / ((x1 - xb) / gx);
   let gs = cfg.gridY || cfg.ys;
   if (!cfg.vrij){
     const kandidaten = [laby0, laby0 / 2, laby0 / 4, laby0 / 5, laby0 / 10, cfg.gridY].filter(Boolean);
     let best = null;
-    kandidaten.forEach(c => { const h = cel * (y1 - y0) / c, straf = (h < 240 || h > 620 ? 1000 : 0) + Math.abs(h - 380); if (!best || straf < best[1]) best = [c, straf]; });
+    kandidaten.forEach(c => { const h = cel * (y1 - yb) / c, straf = (h < 240 || h > 620 ? 1000 : 0) + Math.abs(h - 380); if (!best || straf < best[1]) best = [c, straf]; });
     gs = best[0];
   }
-  const H = Math.round(m.t + m.b + cel * (y1 - y0) / gs);
-  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
-  const Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  const H = Math.round(m.t + m.b + cel * (y1 - yb) / gs);
+  const X = v => m.l + (v - xb) / (x1 - xb) * (W - m.l - m.r);
+  const Y = v => H - m.b - (v - yb) / (y1 - yb) * (H - m.t - m.b);
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'graf'); svg.setAttribute('role', 'img');
@@ -428,14 +433,20 @@ function maakGrafiek(cfg, opties = {}){
   const el = (n, a, txt) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; };
   const vanaf = (a, st) => Math.ceil(a / st - 1e-9) * st, vanafY = st => cfg.startY != null ? cfg.startY : vanaf(y0, st);   // streepjes op ronde getallen, ook als de as niet op een rond getal begint
   const opLab = (v, st, b0) => Math.abs((v - b0) / st - Math.round((v - b0) / st)) < 1e-6;
-  const labx0 = cfg.labX || cfg.xs;
   for (let v = vanaf(x0, gx); v <= x1 + 1e-9; v += gx) el('line', {x1: X(v), x2: X(v), y1: Y(y0), y2: Y(y1), stroke: opLab(v, labx0, 0) ? '#B99BD8' : '#D6C3EA', 'stroke-width': opLab(v, labx0, 0) ? 1.4 : 1});
   for (let v = vanafY(gs); v <= y1 + 1e-9; v += gs) el('line', {x1: X(x0), x2: X(x1), y1: Y(v), y2: Y(v), stroke: opLab(v, laby0, vanafY(laby0)) ? '#B99BD8' : '#D6C3EA', 'stroke-width': opLab(v, laby0, vanafY(laby0)) ? 1.4 : 1});
-  const ax = Math.min(Math.max(0, y0), y1), ay = Math.min(Math.max(0, x0), x1);
-  el('line', {x1: X(x0), x2: X(x1) + 14, y1: Y(ax), y2: Y(ax), stroke: '#5E0696', 'stroke-width': 2.5});
-  el('line', {x1: X(ay), x2: X(ay), y1: Y(y0), y2: Y(y1) - 14, stroke: '#5E0696', 'stroke-width': 2.5});
+  const ax = zaagY ? yb : Math.min(Math.max(0, y0), y1), ay = zaagX ? xb : Math.min(Math.max(0, x0), x1);
+  el('line', {x1: X(xb), x2: X(x1) + 14, y1: Y(ax), y2: Y(ax), stroke: '#5E0696', 'stroke-width': 2.5});
+  el('line', {x1: X(ay), x2: X(ay), y1: Y(yb), y2: Y(y1) - 14, stroke: '#5E0696', 'stroke-width': 2.5});
   el('path', {d: `M${X(x1)+18},${Y(ax)} l-10,-5 v10 z`, fill: '#5E0696'});
   el('path', {d: `M${X(ay)},${Y(y1)-18} l-5,10 h10 z`, fill: '#5E0696'});
+  // zaagtand tekenen: een wit stukje in de as met een zigzag erin
+  if (zaagY){ const a = Y(yb), b = Y(y0), mid = (a + b) / 2, h = Math.min(18, (a - b) / 2 - 4), x = X(ay);
+    el('rect', {x: x - 8, y: mid - h, width: 16, height: 2 * h, fill: '#FFFFFF'});
+    el('polyline', {points: `${x},${mid + h} ${x - 7},${mid + h / 2} ${x + 7},${mid} ${x - 7},${mid - h / 2} ${x},${mid - h}`, fill: 'none', stroke: '#5E0696', 'stroke-width': 2.5, 'stroke-linejoin': 'round'}); }
+  if (zaagX){ const a = X(xb), b = X(x0), mid = (a + b) / 2, w = Math.min(18, (b - a) / 2 - 4), y = Y(ax);
+    el('rect', {x: mid - w, y: y - 8, width: 2 * w, height: 16, fill: '#FFFFFF'});
+    el('polyline', {points: `${mid - w},${y} ${mid - w / 2},${y - 7} ${mid},${y + 7} ${mid + w / 2},${y - 7} ${mid + w},${y}`, fill: 'none', stroke: '#5E0696', 'stroke-width': 2.5, 'stroke-linejoin': 'round'}); }
   const lab = cfg.labX || cfg.xs;
   for (let v = vanaf(x0, lab); v <= x1 + 1e-9; v += lab){ const r = Math.round(v * 100) / 100; if (r === 0 && ay === 0) continue;
     const tx = cfg.labTekstX ? cfg.labTekstX(r) : String(r).replace('-', '−'); if (tx == null) continue;
@@ -444,8 +455,12 @@ function maakGrafiek(cfg, opties = {}){
   for (let v = vanafY(laby); v <= y1 + 1e-9; v += laby){ const r = Math.round(v * 100) / 100; if (r === 0) continue;
     const ty = cfg.labTekstY ? cfg.labTekstY(r) : String(r).replace('-', '−'); if (ty == null) continue;
     el('text', {x: X(ay) - 8, y: Y(r) + 4, 'text-anchor': 'end', 'font-size': 13, fill: '#2A0A46', 'font-family': 'Montserrat'}, ty); }
-  // het getal 0 bij de oorsprong; staat een as niet op 0, dan alleen de 0 van de andere as (of niets)
-  if (ay === 0 || ax === 0) el('text', {x: X(ay) - 8, y: ay === 0 ? Y(ax) + 20 : Y(0) + 4, 'text-anchor': 'end', 'font-size': 13, fill: '#2A0A46', 'font-family': 'Montserrat', 'font-style': cfg.oorsprong ? 'italic' : 'normal'}, cfg.oorsprong || '0');
+  // het getal 0 bij de oorsprong (bij een zaagtand staat daar ook 0)
+  const tekst0 = (x, y, anchor) => el('text', {x, y, 'text-anchor': anchor, 'font-size': 13, fill: '#2A0A46', 'font-family': 'Montserrat', 'font-style': cfg.oorsprong ? 'italic' : 'normal'}, cfg.oorsprong || '0');
+  const xIsNul = ay === 0 || zaagX, yIsNul = ax === 0 || zaagY;
+  if (xIsNul && yIsNul) tekst0(X(ay) - 8, Y(ax) + 20, 'end');
+  else if (yIsNul) tekst0(X(ay) - 8, Y(ax) + 4, 'end');
+  else if (xIsNul) tekst0(X(ay), Y(ax) + 20, 'middle');
   if (cfg.lx) el('text', {x: X(x1) + 4, y: Y(ax) + 38, 'text-anchor': 'end', 'font-size': 14, 'font-style': 'italic', 'font-weight': 600, fill: '#5E0696', 'font-family': 'Montserrat'}, cfg.lx + ' →');
   if (cfg.ly) el('text', {x: X(ay) + 10, y: Y(y1) - 4, 'font-size': 14, 'font-style': 'italic', 'font-weight': 600, fill: '#5E0696', 'font-family': 'Montserrat'}, cfg.ly + ' ↑');
   // vaste lijnen
@@ -719,8 +734,8 @@ const SECTIES = [
    BASIS · § 2.2 Grafieken vergelijken
    Routes uit het boek: ondersteunend 5-6-7-8-O9, doorlopend 5-6-7-8-9, uitdagend 5-6-8-9-U5.
    ========================================================= */
-const GB5a = G({x: [7, 11.5], y: [0, 200], xs: 1, ys: 20, xmax: 11, ymax: 180, labTekstX: uurLab(0, 11), lx: 'tijd', ly: 'afstand in km'});
-const GB5b = G({x: [7, 11.5], y: [0, 200], xs: 1, ys: 20, gridX: .5, xmax: 11, ymax: 180, labTekstX: uurLab(0, 11), lx: 'tijd', ly: 'afstand in km'});
+const GB5a = G({geenZaagX: true, x: [7, 11.5], y: [0, 200], xs: 1, gridX: .5, ys: 20, xmax: 11, ymax: 180, labTekstX: uurLab(0, 11), lx: 'tijd', ly: 'afstand in km'});
+const GB5b = G({geenZaagX: true, x: [7, 11.5], y: [0, 200], xs: 1, ys: 20, gridX: .5, xmax: 11, ymax: 180, labTekstX: uurLab(0, 11), lx: 'tijd', ly: 'afstand in km'});
 const PTREIN = [[7, 0], [8, 60], [8.5, 60], [9.5, 120], [10, 120], [11, 180]], PAUTO = [[8, 0], [9, 80], [9.5, 80], [10, 120], [10.5, 180]];
 const GB8 = G({x: [0, 21], y: [0, 4.4], xs: 4, ys: 1, gridX: 1, gridY: .5, xmax: 20, ymax: 4, labTekstX: minLab(7, 40, 20), lx: 'tijd', ly: 'afstand in km'});
 const PFIETS8 = [[0, 0], [4, .8], [8, 1.4], [12, 1.9], [16, 2.6], [20, 4]], PBUS8 = [[4, 0], [6, 1], [7, 1], [8, 1.4], [9, 2], [11, 2], [12, 2.5], [13, 2.5], [15, 4]];
