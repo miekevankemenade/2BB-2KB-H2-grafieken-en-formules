@@ -433,8 +433,15 @@ function maakGrafiek(cfg, opties = {}){
   const el = (n, a, txt) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; };
   const vanaf = (a, st) => Math.ceil(a / st - 1e-9) * st, vanafY = st => cfg.startY != null ? cfg.startY : vanaf(y0, st);   // streepjes op ronde getallen, ook als de as niet op een rond getal begint
   const opLab = (v, st, b0) => Math.abs((v - b0) / st - Math.round((v - b0) / st)) < 1e-6;
-  for (let v = vanaf(x0, gx); v <= x1 + 1e-9; v += gx) el('line', {x1: X(v), x2: X(v), y1: Y(y0), y2: Y(y1), stroke: opLab(v, labx0, 0) ? '#B99BD8' : '#D6C3EA', 'stroke-width': opLab(v, labx0, 0) ? 1.4 : 1});
-  for (let v = vanafY(gs); v <= y1 + 1e-9; v += gs) el('line', {x1: X(x0), x2: X(x1), y1: Y(v), y2: Y(v), stroke: opLab(v, laby0, vanafY(laby0)) ? '#B99BD8' : '#D6C3EA', 'stroke-width': opLab(v, laby0, vanafY(laby0)) ? 1.4 : 1});
+  // het rooster loopt door tot de assen, ook in het stuk met de zaagtand
+  const xs0 = vanaf(x0, gx), ys0 = vanafY(gs);
+  const lijnenX = [], lijnenY = [];
+  for (let v = xs0; v <= x1 + 1e-9; v += gx) lijnenX.push(v);
+  for (let v = xs0 - gx; v > xb + 1e-9; v -= gx) lijnenX.push(v);
+  for (let v = ys0; v <= y1 + 1e-9; v += gs) lijnenY.push(v);
+  for (let v = ys0 - gs; v > yb + 1e-9; v -= gs) lijnenY.push(v);
+  lijnenX.forEach(v => el('line', {x1: X(v), x2: X(v), y1: Y(yb), y2: Y(y1), stroke: v >= x0 - 1e-9 && opLab(v, labx0, 0) ? '#B99BD8' : '#D6C3EA', 'stroke-width': v >= x0 - 1e-9 && opLab(v, labx0, 0) ? 1.4 : 1}));
+  lijnenY.forEach(v => el('line', {x1: X(xb), x2: X(x1), y1: Y(v), y2: Y(v), stroke: v >= y0 - 1e-9 && opLab(v, laby0, vanafY(laby0)) ? '#B99BD8' : '#D6C3EA', 'stroke-width': v >= y0 - 1e-9 && opLab(v, laby0, vanafY(laby0)) ? 1.4 : 1}));
   const ax = zaagY ? yb : Math.min(Math.max(0, y0), y1), ay = zaagX ? xb : Math.min(Math.max(0, x0), x1);
   el('line', {x1: X(xb), x2: X(x1) + 14, y1: Y(ax), y2: Y(ax), stroke: '#5E0696', 'stroke-width': 2.5});
   el('line', {x1: X(ay), x2: X(ay), y1: Y(yb), y2: Y(y1) - 14, stroke: '#5E0696', 'stroke-width': 2.5});
