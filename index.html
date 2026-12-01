@@ -406,8 +406,19 @@ function gelijkwaardig(orig, antw, invoerVars){
    GRAFIEK (SVG)
    ========================================================= */
 function maakGrafiek(cfg, opties = {}){
-  const W = 560, H = 440, m = {l: 54, r: 40, t: 30, b: 50};
+  const W = 560, m = {l: 54, r: 40, t: 30, b: 50};
   const [x0, x1] = cfg.x, [y0, y1] = cfg.y;
+  /* roosterpapier: vierkante hokjes. De hoogte volgt uit de breedte van een hokje.
+     Voor de verticale as kiest de app een hokjesgrootte die past bij de getallen op de as. */
+  const gx = cfg.gridX || cfg.xs, laby0 = cfg.labY || cfg.ys, cel = (W - m.l - m.r) / ((x1 - x0) / gx);
+  let gs = cfg.gridY || cfg.ys;
+  if (!cfg.vrij){
+    const kandidaten = [laby0, laby0 / 2, laby0 / 4, laby0 / 5, laby0 / 10, cfg.gridY].filter(Boolean);
+    let best = null;
+    kandidaten.forEach(c => { const h = cel * (y1 - y0) / c, straf = (h < 240 || h > 620 ? 1000 : 0) + Math.abs(h - 380); if (!best || straf < best[1]) best = [c, straf]; });
+    gs = best[0];
+  }
+  const H = Math.round(m.t + m.b + cel * (y1 - y0) / gs);
   const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
   const Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
   const ns = 'http://www.w3.org/2000/svg';
@@ -415,10 +426,11 @@ function maakGrafiek(cfg, opties = {}){
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'graf'); svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'Assenstelsel met ' + cfg.lx + ' horizontaal en ' + cfg.ly + ' verticaal');
   const el = (n, a, txt) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; };
-  const gs = cfg.gridY || cfg.ys, gx = cfg.gridX || cfg.xs;
   const vanaf = (a, st) => Math.ceil(a / st - 1e-9) * st, vanafY = st => cfg.startY != null ? cfg.startY : vanaf(y0, st);   // streepjes op ronde getallen, ook als de as niet op een rond getal begint
-  for (let v = vanaf(x0, gx); v <= x1 + 1e-9; v += gx) el('line', {x1: X(v), x2: X(v), y1: Y(y0), y2: Y(y1), stroke: '#E1D2F0', 'stroke-width': 1});
-  for (let v = vanafY(gs); v <= y1 + 1e-9; v += gs) el('line', {x1: X(x0), x2: X(x1), y1: Y(v), y2: Y(v), stroke: '#E1D2F0', 'stroke-width': 1});
+  const opLab = (v, st, b0) => Math.abs((v - b0) / st - Math.round((v - b0) / st)) < 1e-6;
+  const labx0 = cfg.labX || cfg.xs;
+  for (let v = vanaf(x0, gx); v <= x1 + 1e-9; v += gx) el('line', {x1: X(v), x2: X(v), y1: Y(y0), y2: Y(y1), stroke: opLab(v, labx0, 0) ? '#B99BD8' : '#D6C3EA', 'stroke-width': opLab(v, labx0, 0) ? 1.4 : 1});
+  for (let v = vanafY(gs); v <= y1 + 1e-9; v += gs) el('line', {x1: X(x0), x2: X(x1), y1: Y(v), y2: Y(v), stroke: opLab(v, laby0, vanafY(laby0)) ? '#B99BD8' : '#D6C3EA', 'stroke-width': opLab(v, laby0, vanafY(laby0)) ? 1.4 : 1});
   const ax = Math.min(Math.max(0, y0), y1), ay = Math.min(Math.max(0, x0), x1);
   el('line', {x1: X(x0), x2: X(x1) + 14, y1: Y(ax), y2: Y(ax), stroke: '#5E0696', 'stroke-width': 2.5});
   el('line', {x1: X(ay), x2: X(ay), y1: Y(y0), y2: Y(y1) - 14, stroke: '#5E0696', 'stroke-width': 2.5});
@@ -562,7 +574,7 @@ const GB2 = G({x: [0, 6.6], y: [0, 95], xs: 1, ys: 10, xmax: 6, ymax: 90, lx: 't
 const PB2 = [[0, 80], [1, 70], [2, 30], [3, 30], [4, 30], [5, 50], [6, 60]];
 const GB3 = G({x: [0, 32], y: [-30, 4], xs: 5, ys: 5, snapX: 5, snapY: 5, xmax: 30, ymax: 0, lx: 'tijd in minuten', ly: 'diepte in meters'});
 const TB3 = {kop: ['tijd in minuten', 'diepte in meters'], xs: [0, 5, 10, 15, 20, 25, 30], ans: [0, -10, -25, -25, -15, -5, 0]};
-const GBO3 = G({x: [0, 32], y: [-14, 7], xs: 5, ys: 2, snapX: 5, snapY: 2, xmax: 30, ymax: 6, lx: 'tijd in seconden', ly: 'hoogte in meters'});
+const GBO3 = G({x: [0, 32], y: [-14, 7], xs: 5, gridX: 2.5, ys: 2, snapX: 5, snapY: 2, xmax: 30, ymax: 6, lx: 'tijd in seconden', ly: 'hoogte in meters'});
 const TBO3 = {kop: ['tijd in seconden', 'hoogte in meters'], xs: [0, 5, 10, 15, 20, 25, 30], ans: [-12, -6, 0, 4, -4, -8, -12]};
 const GB4 = G({x: [0, 6.6], y: [100, 330], xs: 1, ys: 50, gridY: 10, snapX: 1, snapY: 10, xmax: 6, ymax: 300, lx: 'aantal weken', ly: "bedrag in euro's"});
 const TB4 = {kop: ['aantal weken', "bedrag in euro's"], xs: [0, 1, 2, 3, 4, 5, 6], ans: [300, 270, 150, 150, 210, 240, 240]};
@@ -712,7 +724,7 @@ const GB5b = G({x: [7, 11.5], y: [0, 200], xs: 1, ys: 20, gridX: .5, xmax: 11, y
 const PTREIN = [[7, 0], [8, 60], [8.5, 60], [9.5, 120], [10, 120], [11, 180]], PAUTO = [[8, 0], [9, 80], [9.5, 80], [10, 120], [10.5, 180]];
 const GB8 = G({x: [0, 21], y: [0, 4.4], xs: 4, ys: 1, gridX: 1, gridY: .5, xmax: 20, ymax: 4, labTekstX: minLab(7, 40, 20), lx: 'tijd', ly: 'afstand in km'});
 const PFIETS8 = [[0, 0], [4, .8], [8, 1.4], [12, 1.9], [16, 2.6], [20, 4]], PBUS8 = [[4, 0], [6, 1], [7, 1], [8, 1.4], [9, 2], [11, 2], [12, 2.5], [13, 2.5], [15, 4]];
-const GB9 = G({x: [0, 12.8], y: [0, 12], xs: 2, ys: 1, snapX: 2, snapY: .5, xmax: 12, ymax: 11, lx: 'leeftijd in weken', ly: 'gewicht in kg'});
+const GB9 = G({x: [0, 12.8], y: [0, 12], xs: 2, gridX: 1, ys: 1, snapX: 2, snapY: .5, xmax: 12, ymax: 11, lx: 'leeftijd in weken', ly: 'gewicht in kg'});
 const PMAX = [[0, 1], [2, 3], [4, 5], [6, 6.5], [8, 8], [10, 9], [12, 10]];
 const TBO = {kop: ['leeftijd in weken', 'gewicht in kg'], xs: [0, 2, 4, 6, 8, 10, 12], ans: [.5, 2, 4, 6.5, 8.5, 10, 11]};
 const GBO9 = G({x: [8, 20.8], y: [10, 24.5], xs: 2, ys: 2, gridY: 1, snapX: 2, snapY: 1, xmax: 20, ymax: 24, lx: 'tijd in uren', ly: 'temperatuur in °C'});
@@ -824,7 +836,7 @@ const GB12 = G({x: [0, 8.6], y: [0, 110], xs: 1, ys: 10, xmax: 8, ymax: 100, lx:
 const GB13 = G({x: [0, 10.6], y: [0, 195], xs: 1, ys: 30, gridY: 15, snapX: 1, snapY: 15, xmax: 10, ymax: 180, lx: 'aantal uur', ly: "bedrag in euro's"});
 const GB14 = G({x: [0, 52], y: [20, 232], xs: 10, ys: 20, gridX: 5, snapX: 5, snapY: 20, xmax: 50, ymax: 220, lx: 'aantal lessen', ly: "kosten in euro's"});
 const GBO14 = G({x: [0, 10.6], y: [6, 95], startY: 6, xs: 1, ys: 8, snapX: 1, snapY: 2, xmax: 10, ymax: 94, lx: 'aantal dagen', ly: "huurprijs in euro's"});
-const GBU6 = G({x: [0, 8.6], y: [0, 1.45], xs: 1, ys: .1, snapX: 1, snapY: .1, xmax: 8, ymax: 1.4, lx: 'tijd in minuten', ly: "bedrag in euro's"});
+const GBU6 = G({x: [0, 8.6], y: [0, 1.45], xs: 1, gridX: .5, ys: .1, snapX: 1, snapY: .1, xmax: 8, ymax: 1.4, lx: 'tijd in minuten', ly: "bedrag in euro's"});
 const fB13 = u => u * 15 + 30, fB14 = n => n * 4 + 20, fBO14 = d => d * 8 + 6, fBU6 = t => .5 + .1 * t;
 Object.assign(CTX, {
   b10: {intro: ['Lina spaart elke week € 12,50.', 'De grafiek hoort hierbij.'], graf: () => maakGrafiek(GB10, {lijnen: [{f: w => 12.5 * w, kleur: ROZE}]})},
@@ -916,7 +928,7 @@ const NEGGETAL = 'WI/K/5.4 · rekenen met negatieve getallen', LETTERF = 'WI/K/4
 // routes uit het boek: ondersteunend 1-2-O3-4-5-6, doorlopend 1-2-3-4-5-6, uitdagend 1-2-4-5-6-U1
 const TK1 = {kop: ['tijd in uren', 'temperatuur in °C'], xs: [0, 1, 2, 3, 4, 5, 6], ans: [-2, -5, -6, -9, -8, -4, -1]};
 const TK2 = {kop: ['tijd in uren', 'temperatuur in °C'], xs: [-4, -3, -2, -1, 0], ans: [0, -1, -1, -2, -2]};
-const GK1 = G({x: [0, 6.6], y: [-10, 1.6], xs: 1, ys: 1, snapX: 1, snapY: 1, xmax: 6, ymax: 1, lx: 'tijd in uren', ly: 'temperatuur in °C'});
+const GK1 = G({x: [0, 6.6], y: [-10, 1.6], xs: 1, ys: 2, gridY: 1, snapX: 1, snapY: 1, xmax: 6, ymax: 1, lx: 'tijd in uren', ly: 'temperatuur in °C'});
 const GK2 = G({x: [-4.6, 6.6], y: [-10, 1.6], xs: 1, ys: 1, snapX: 1, snapY: 1, xmax: 6, ymax: 1, labTekstX: v => v < -4 || v > 6 ? null : neg(v), lx: 'tijd in uren', ly: 'temperatuur in °C'});
 const GXY4 = G({x: [-4.6, 4.6], y: [-4.6, 4.6], xs: 1, ys: 1, snapX: 1, snapY: 1, labTekstX: v => Math.abs(v) > 4 ? null : neg(v), labTekstY: v => Math.abs(v) > 4 ? null : neg(v), oorsprong: 'O', lx: '', ly: ''});
 const VK = [[-2, -3], [1, -2], [0, 1], [-3, 0]];
@@ -1003,7 +1015,7 @@ const PHA = [[-2, -20], [-1, 20], [0, 60], [1, 80], [2, 80], [3, 60], [4, 20], [
 const GK11 = G({x: [8, 15.6], y: [-5, 3.6], xs: 1, ys: 1, snapX: 1, snapY: 1, xmax: 15, ymax: 3, lx: 'tijd in uren', ly: 'temperatuur in °C'});
 const PD1 = [[8, -3], [9, -2], [10, -2], [11, 0], [12, 1], [13, 2], [14, 0], [15, -2]];
 const TD2 = {kop: ['tijd in uren', 'temperatuur in °C'], xs: [8, 9, 10, 11, 12, 13, 14, 15], ans: [-4, -3, -2, -1, 1, 3, 0, -4]};
-const GKO11 = G({x: [0, 25], y: [-8, 3.6], xs: 4, ys: 1, snapX: 4, snapY: 1, xmax: 24, ymax: 3, lx: 'tijd in uren', ly: 'temperatuur in °C'});
+const GKO11 = G({x: [0, 25], y: [-8, 3.6], xs: 4, gridX: 2, ys: 1, snapX: 4, snapY: 1, xmax: 24, ymax: 3, lx: 'tijd in uren', ly: 'temperatuur in °C'});
 const POS1 = [[0, -4], [4, -6], [8, -7], [12, -2], [16, 2], [20, 0], [24, -3]];
 const TOS2 = {kop: ['tijd in uren', 'temperatuur in °C'], xs: [0, 4, 8, 12, 16, 20, 24], ans: [-5, -7, -7, -1, 2, -1, -5]};
 const GK12 = G({x: [-4.6, 6.6], y: [-4, 4.6], xs: 2, ys: 1, gridX: 1, snapX: 2, snapY: .5, xmax: 6, ymax: 4, labTekstX: v => v < -4 || v > 6 ? null : neg(v), lx: 't in uren', ly: 'temperatuur in °C'});
@@ -1113,7 +1125,7 @@ const GK17 = G({x: [0, 106], y: [20, 46.5], xs: 10, ys: 2, gridY: 1, snapX: 10, 
 const GK18 = G({x: [0, 3.2], y: [0, 7.3], xs: .5, ys: 1, gridY: .5, snapX: .5, snapY: .5, xmax: 3, ymax: 7, lx: 'raamhoogte in m', ly: 'stof in m²'});
 const GKO18 = G({x: [0, 53], y: [0, 125], xs: 10, ys: 20, gridY: 10, snapX: 10, snapY: 10, xmax: 50, ymax: 120, lx: 'breedte in cm', ly: 'oppervlakte in cm²'});
 const GKU3 = G({x: [0, 520], y: [40, 51], xs: 100, ys: 2, gridY: 1, snapX: 50, snapY: 1, xmax: 500, ymax: 50, lx: 'tijd in seconden', ly: 'afstand in meters'});
-const GKU4 = G({x: [0, 4300], y: [-8000, 8800], xs: 1000, ys: 2000, snapX: 500, snapY: 1000, xmax: 4000, ymax: 8000, lx: 'aantal kaartjes', ly: "winst in euro's"});
+const GKU4 = G({x: [0, 4300], y: [-8000, 8800], xs: 1000, gridX: 500, ys: 2000, snapX: 500, snapY: 1000, xmax: 4000, ymax: 8000, lx: 'aantal kaartjes', ly: "winst in euro's"});
 const tab = (kop, xs, f) => ({kop, xs, ans: xs.map(x => Math.round(f(x) * 1000) / 1000)});
 const T14k = tab(['aantal m²', "prijs in euro's"], [0, 10, 20, 30, 40, 50], fK14), T15 = tab(['aantal uren', "verdiensten in euro's"], [0, 2, 4, 6, 8], fK15),
       T16 = tab(['aantal dagdelen', "kosten in euro's"], [0, 2, 4, 6, 8, 10], fK16), TO16 = tab(['aantal maanden', "bedrag in euro's"], [0, 2, 4, 6, 8], fKO16),
@@ -1227,7 +1239,7 @@ const GK22 = G({x: [-3.6, 4.6], y: [-5, 18.5], xs: 1, ys: 2, gridY: 1, snapX: 1,
 const GKO22 = G({x: [-3.6, 3.6], y: [-16, 6.5], xs: 1, ys: 2, gridY: 1, snapX: 1, snapY: 1, xmax: 3, ymax: 6, labTekstX: v => Math.abs(v) > 3 ? null : neg(v), lx: 'z', ly: 'p'});
 const GK25 = G({x: [0, 10.6], y: [-16, 12.5], xs: 1, ys: 2, gridY: 1, snapX: 1, snapY: 1, xmax: 10, ymax: 12, lx: 'a', ly: "w in euro's"});
 const GKO25 = G({x: [0, 12.6], y: [-16, 22.5], xs: 1, ys: 2, gridY: 1, snapX: 1, snapY: 1, xmax: 12, ymax: 22, lx: 'a', ly: "w in euro's"});
-const GKU5 = G({x: [-2.6, 3.6], y: [-5, 12.5], xs: 1, ys: 1, snapX: 1, snapY: 1, xmax: 3, ymax: 12, labTekstX: v => v < -2 || v > 3 ? null : neg(v), lx: 'm', ly: 'p'});
+const GKU5 = G({x: [-2.6, 3.6], y: [-5, 12.5], xs: 1, ys: 2, gridY: 1, snapX: 1, snapY: 1, xmax: 3, ymax: 12, labTekstX: v => v < -2 || v > 3 ? null : neg(v), lx: 'm', ly: 'p'});
 Object.assign(CTX, {
   k19: {intro: ['Fatima vult een opblaasbad met water.', 'Om 14:00 uur zit er al 30 liter in.', 'Elke minuut komt er 15 liter bij.', 'De formule is:', 'F:tijd × 15 + 30 = aantal liters', 'tijd = 0 is 14:00 uur.'], links: () => kaartF('tijd × 15 + 30 = aantal liters')},
   k20: {intro: ['Je kunt de formule ook gebruiken vóór 14:00 uur.', 'tijd = −1 betekent: 1 minuut vóór 14:00 uur.'], links: () => kaartF('tijd × 15 + 30 = aantal liters')},
