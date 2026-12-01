@@ -441,12 +441,12 @@ function maakGrafiek(cfg, opties = {}){
   el('path', {d: `M${X(x1)+18},${Y(ax)} l-10,-5 v10 z`, fill: '#5E0696'});
   el('path', {d: `M${X(ay)},${Y(y1)-18} l-5,10 h10 z`, fill: '#5E0696'});
   // zaagtand tekenen: een wit stukje in de as met een zigzag erin
-  if (zaagY){ const a = Y(yb), b = Y(y0), mid = (a + b) / 2, h = Math.min(18, (a - b) / 2 - 4), x = X(ay);
-    el('rect', {x: x - 8, y: mid - h, width: 16, height: 2 * h, fill: '#FFFFFF'});
-    el('polyline', {points: `${x},${mid + h} ${x - 7},${mid + h / 2} ${x + 7},${mid} ${x - 7},${mid - h / 2} ${x},${mid - h}`, fill: 'none', stroke: '#5E0696', 'stroke-width': 2.5, 'stroke-linejoin': 'round'}); }
-  if (zaagX){ const a = X(xb), b = X(x0), mid = (a + b) / 2, w = Math.min(18, (b - a) / 2 - 4), y = Y(ax);
-    el('rect', {x: mid - w, y: y - 8, width: 2 * w, height: 16, fill: '#FFFFFF'});
-    el('polyline', {points: `${mid - w},${y} ${mid - w / 2},${y - 7} ${mid},${y + 7} ${mid + w / 2},${y - 7} ${mid + w},${y}`, fill: 'none', stroke: '#5E0696', 'stroke-width': 2.5, 'stroke-linejoin': 'round'}); }
+  if (zaagY){ const a = Y(yb), b = Y(y0), mid = (a + b) / 2, h = Math.min(14, (a - b) / 2 - 4), x = X(ay);
+    el('rect', {x: x - 4, y: mid - h, width: 16, height: 2 * h, fill: '#FFFFFF'});
+    el('polyline', {points: `${x},${mid - h} ${x + 9},${mid - h / 2} ${x},${mid} ${x + 9},${mid + h / 2} ${x},${mid + h}`, fill: 'none', stroke: '#5E0696', 'stroke-width': 2.5, 'stroke-linejoin': 'miter'}); }
+  if (zaagX){ const a = X(xb), b = X(x0), mid = (a + b) / 2, w = Math.min(14, (b - a) / 2 - 4), y = Y(ax);
+    el('rect', {x: mid - w, y: y - 12, width: 2 * w, height: 16, fill: '#FFFFFF'});
+    el('polyline', {points: `${mid - w},${y} ${mid - w / 2},${y - 9} ${mid},${y} ${mid + w / 2},${y - 9} ${mid + w},${y}`, fill: 'none', stroke: '#5E0696', 'stroke-width': 2.5, 'stroke-linejoin': 'miter'}); }
   const lab = cfg.labX || cfg.xs;
   for (let v = vanaf(x0, lab); v <= x1 + 1e-9; v += lab){ const r = Math.round(v * 100) / 100; if (r === 0 && ay === 0) continue;
     const tx = cfg.labTekstX ? cfg.labTekstX(r) : String(r).replace('-', '−'); if (tx == null) continue;
