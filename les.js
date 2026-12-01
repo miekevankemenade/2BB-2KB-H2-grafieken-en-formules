@@ -593,5 +593,35 @@ controleer = function(it){
   return r;
 };
 
+/* ---------- 5. aflezen met stippellijnen ----------
+   Een opdracht met  aflees: [[x, y], ...]  krijgt na een fout of na een hint stippellijnen in het assenstelsel:
+   van de as naar het punt op de grafiek en dan naar de andere as. Niet in de eindtoets. */
+function tekenAflees(it){
+  if (!it || it.toets || !it.aflees) return;
+  const s = S.items[it.id]; if (!s) return;
+  const nodig = s.hint > 0 || (s.pogingen || []).some(p => !p.goed);
+  const svg = document.querySelector('#links svg.graf'); if (!nodig || !svg || !svg._X || svg.querySelector('.aflees')) return;
+  const ns = 'http://www.w3.org/2000/svg', X = svg._X, Y = svg._Y, [ax, ay] = svg._as;
+  const g = document.createElementNS(ns, 'g'); g.setAttribute('class', 'aflees'); g.setAttribute('pointer-events', 'none');
+  it.aflees.forEach(([x, y]) => {
+    const l = document.createElementNS(ns, 'polyline');
+    l.setAttribute('points', `${X(ay)},${Y(y)} ${X(x)},${Y(y)} ${X(x)},${Y(ax)}`);
+    Object.entries({fill: 'none', stroke: '#E88A00', 'stroke-width': 2.5, 'stroke-dasharray': '7 5'}).forEach(([k, v]) => l.setAttribute(k, v));
+    g.appendChild(l);
+    const c = document.createElementNS(ns, 'circle');
+    Object.entries({cx: X(x), cy: Y(y), r: 6, fill: '#E88A00', stroke: '#fff', 'stroke-width': 2}).forEach(([k, v]) => c.setAttribute(k, v));
+    g.appendChild(c);
+  });
+  svg.appendChild(g);
+  const m = document.getElementById('afleesUitleg');
+  if (!m){ svg.insertAdjacentHTML('afterend', '<div class="graf-uitleg" id="afleesUitleg">De oranje stippellijn laat zien hoe je afleest: van de as naar de grafiek, en dan naar de andere as.</div>'); }
+}
+const _toonVraag2 = toonVraag;
+toonVraag = function(it){ const r = _toonVraag2.apply(this, arguments); try { tekenAflees(it); } catch (e) { console.error('Les:', e); } return r; };
+const _toonHint2 = toonHint;
+toonHint = function(it){ const r = _toonHint2.apply(this, arguments); try { tekenAflees(it); } catch (e) { console.error('Les:', e); } return r; };
+const _controleer2 = controleer;
+controleer = function(it){ const r = _controleer2.apply(this, arguments); try { tekenAflees(it); } catch (e) { console.error('Les:', e); } return r; };
+
 render();
 })();

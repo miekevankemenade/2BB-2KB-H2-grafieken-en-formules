@@ -417,7 +417,8 @@ function maakGrafiek(cfg, opties = {}){
      Voor de verticale as kiest de app een hokjesgrootte die past bij de getallen op de as. */
   const gx = cfg.gridX || cfg.xs, cel = (W - m.l - m.r) / ((x1 - xb) / gx);
   let gs = cfg.gridY || cfg.ys;
-  if (!cfg.vrij){
+  if (cfg.rooster) gs = cfg.rooster;
+  else if (!cfg.vrij){
     const kandidaten = [laby0, laby0 / 2, laby0 / 4, laby0 / 5, laby0 / 10, cfg.gridY].filter(Boolean);
     let best = null;
     kandidaten.forEach(c => { const h = cel * (y1 - yb) / c, straf = (h < 240 || h > 620 ? 1000 : 0) + Math.abs(h - 380); if (!best || straf < best[1]) best = [c, straf]; });
@@ -549,7 +550,7 @@ function maakGrafiek(cfg, opties = {}){
     });
     svg._teken = teken; svg._wissel = wissel; svg._snap = [snx, sny]; teken();
   }
-  svg._X = X; svg._Y = Y; svg._W = W; svg._H = H; svg._as = [ax, ay];
+  svg._X = X; svg._Y = Y; svg._W = W; svg._H = H; svg._as = [ax, ay]; svg._rooster = [gx, gs, xs0, ys0];
   return svg;
 }
 
@@ -598,8 +599,8 @@ const GB3 = G({x: [0, 32], y: [-30, 4], xs: 5, ys: 5, snapX: 5, snapY: 5, xmax: 
 const TB3 = {kop: ['tijd in minuten', 'diepte in meters'], xs: [0, 5, 10, 15, 20, 25, 30], ans: [0, -10, -25, -25, -15, -5, 0]};
 const GBO3 = G({x: [0, 32], y: [-14, 7], xs: 5, gridX: 2.5, ys: 2, snapX: 5, snapY: 2, xmax: 30, ymax: 6, lx: 'tijd in seconden', ly: 'hoogte in meters'});
 const TBO3 = {kop: ['tijd in seconden', 'hoogte in meters'], xs: [0, 5, 10, 15, 20, 25, 30], ans: [-12, -6, 0, 4, -4, -8, -12]};
-const GB4 = G({x: [0, 6.6], y: [100, 330], xs: 1, ys: 50, gridY: 10, snapX: 1, snapY: 10, xmax: 6, ymax: 300, lx: 'aantal weken', ly: "bedrag in euro's"});
-const TB4 = {kop: ['aantal weken', "bedrag in euro's"], xs: [0, 1, 2, 3, 4, 5, 6], ans: [300, 270, 150, 150, 210, 240, 240]};
+const GB4 = G({x: [0, 6.6], y: [100, 330], xs: 1, ys: 50, snapX: 1, snapY: 50, xmax: 6, ymax: 300, lx: 'aantal weken', ly: "bedrag in euro's"});
+const TB4 = {kop: ['aantal weken', "bedrag in euro's"], xs: [0, 1, 2, 3, 4, 5, 6], ans: [300, 250, 150, 150, 200, 250, 250]};
 const GBU1 = G({x: [7, 19.6], y: [-4, 3.6], xs: 1, ys: 1, xmax: 19, ymax: 3, lx: 'tijd in uren', ly: 'temperatuur in °C'});
 const PBU1 = [[7, -3], [8, -2], [9, 0], [10, 1], [11, 1], [12, 2], [14, 2], [15, 1], [16, 0], [17, -1], [18, -2], [19, -3]];
 const GXY = G({x: [-5, 5], y: [-5, 5], xs: 1, ys: 1, snapX: 1, snapY: 1, xmax: 4, ymax: 4, labTekstX: v => Math.abs(v) > 4 ? null : neg(v), labTekstY: v => Math.abs(v) > 4 ? null : neg(v), oorsprong: 'O', lx: '', ly: ''});
@@ -627,7 +628,7 @@ const SECTIES = [
   {id: 'ub1', theorie: true, titel: 'Uitleg: steil en minder steil', ctx: 'uitleg', anim: {soort: 'h2', vb: 'b1'},
    controle: {vraag: 'Welk stuk van de grafiek stijgt het snelst?', opties: ['Van 2 tot 4 maanden', 'Van 0 tot 2 maanden', 'Van 4 tot 6 maanden'], ans: 0, terug: 2}},
 
-  {id: 'B1', nr: '1', deel: '', ctx: 'b1', dom: DB1, vraag: ['Lees steeds de grafiek goed af.'], type: 'stappen', nodig: ['6', '9', '18'],
+  {id: 'B1', aflees: [[6,-2],[9,4],[7,0],[13,0],[18,0]], nr: '1', deel: '', ctx: 'b1', dom: DB1, vraag: ['Lees steeds de grafiek goed af.'], type: 'stappen', nodig: ['6', '9', '18'],
    delen: [{letter: 'a', bij: 0, vraag: ['Hoort de grafiek bij een winterdag of bij een zomerdag?']},
            {letter: 'b', bij: 1, vraag: ['Hoeveel graden steeg de temperatuur van 6:00 tot 9:00 uur?']},
            {letter: 'c', bij: 3, vraag: ['Op twee stukken bleef de temperatuur gelijk.', 'Welke stukken zijn dat?']},
@@ -645,7 +646,7 @@ const SECTIES = [
    uitleg: ['a: het wordt niet warmer dan 5 °C. Dat is een winterdag.', 'b: van −2 °C naar 4 °C. Dat is 6 graden.', 'c: de lijn is plat van 9:00 tot 11:00 uur en van 14:00 tot 16:00 uur.', 'd: de lijn raakt de as om 7:00, 13:00 en 18:00 uur.',
             'e: van 12:00 tot 13:00 uur daalt het 5 graden. Van 13:00 tot 14:00 uur maar 2 graden.', 'f: van 6:00 tot 9:00 uur 6 graden in 3 uur. Van 16:00 tot 18:00 uur 2 graden in 2 uur.']},
 
-  {id: 'B2', nr: '2', deel: '', ctx: 'b2', dom: DB1, vraag: ['Gebruik de grafiek.'], type: 'stappen', nodig: ['0', '1', '2'],
+  {id: 'B2', aflees: [[0,80],[1,70],[2,30]], nr: '2', deel: '', ctx: 'b2', dom: DB1, vraag: ['Gebruik de grafiek.'], type: 'stappen', nodig: ['0', '1', '2'],
    delen: [{letter: 'a', bij: 0, vraag: ['Tussen welke dagen neemt het water af?']},
            {letter: 'b', bij: 1, vraag: ['Hoeveel cm daalt het water per dag?']},
            {letter: 'c', bij: 3, vraag: ['Wanneer daalde het water het snelst?']}],
@@ -658,7 +659,7 @@ const SECTIES = [
   {id: 'B3a', nr: '3', deel: 'a', ctx: 'b3', dom: DB1, eind: TEKENT, route: ['d'], vraag: TEKEN, type: 'grafiek', g: GB3, pts: TB3.xs.map((x, k) => [x, TB3.ans[k]]), volgorde: 'x', min: 7, bron: [TB3],
    hint: ['Eén hokje opzij is 5 minuten.', 'Eén hokje omlaag is 5 meter dieper.', 'Na 5 minuten zit Ilse op −10 meter.'],
    uitleg: ['De punten zijn (0, 0), (5, −10), (10, −25), (15, −25), (20, −15), (25, −5) en (30, 0).', 'De punten worden verbonden.']},
-  {id: 'B3b', nr: '3', deel: 'b–d', ctx: 'b3g', dom: DB1, route: ['d'], vraag: ['Gebruik de grafiek.'], type: 'stappen', nodig: ['10', '15', '30'],
+  {id: 'B3b', aflees: [[15,-25],[30,0]], nr: '3', deel: 'b–d', ctx: 'b3g', dom: DB1, route: ['d'], vraag: ['Gebruik de grafiek.'], type: 'stappen', nodig: ['10', '15', '30'],
    delen: [{letter: 'b', bij: 0, vraag: ['Welke stapgrootte hebben de assen?']},
            {letter: 'c', bij: 2, vraag: ['Hoeveel minuten duurt het van het diepste punt tot het wateroppervlak?']},
            {letter: 'd', bij: 3, vraag: ['Wanneer ging Ilse het snelst omlaag?']}],
@@ -671,7 +672,7 @@ const SECTIES = [
   {id: 'BO3a', nr: 'O3', deel: 'a', ctx: 'bO3', dom: DB1, eind: TEKENT, route: ['o'], vraag: TEKEN, type: 'grafiek', g: GBO3, pts: TBO3.xs.map((x, k) => [x, TBO3.ans[k]]), volgorde: 'x', min: 7, bron: [TBO3],
    hint: ['Begin bij tijd 0. De hoogte is dan −12 meter: 12 onder de 0.', 'Eén hokje opzij is 5 seconden. Eén hokje omhoog is 2 meter.', 'Het tweede punt is (5, −6).'],
    uitleg: ['De punten zijn (0, −12), (5, −6), (10, 0), (15, 4), (20, −4), (25, −8) en (30, −12).']},
-  {id: 'BO3b', nr: 'O3', deel: 'b–e', ctx: 'bO3g', dom: DB1, route: ['o'], vraag: ['Gebruik de grafiek.'], type: 'stappen',
+  {id: 'BO3b', aflees: [[15,4]], nr: 'O3', deel: 'b–e', ctx: 'bO3g', dom: DB1, route: ['o'], vraag: ['Gebruik de grafiek.'], type: 'stappen',
    delen: [{letter: 'b', bij: 0, vraag: ['De stapgrootte op de horizontale as is 5.', 'Wat is de stapgrootte op de verticale as?']},
            {letter: 'c', bij: 1, vraag: ['Hoe hoog springt de zeehond?']},
            {letter: 'd', bij: 2, vraag: ['Waar daalt de grafiek het meest: van 15 tot 20 seconden of van 20 tot 25 seconden?']},
@@ -690,15 +691,15 @@ const SECTIES = [
    hint: ['Kijk naar de getallen langs de verticale as.', 'Het laagste bedrag in de tabel is 150 euro.'],
    uitleg: ['a: de getallen gaan steeds 50 omhoog.', 'b: onder de 150 euro staat niets. Zo blijft het assenstelsel niet half leeg.']},
   {id: 'B4c', nr: '4', deel: 'c', ctx: 'b4', dom: DB1, eind: TEKENT, vraag: TEKEN, type: 'grafiek', g: GB4, pts: TB4.xs.map((x, k) => [x, TB4.ans[k]]), volgorde: 'x', min: 7, bron: [TB4],
-   hint: ['De verticale as begint bij 100.', 'Eén klein hokje omhoog is 10 euro.', 'Na week 1 zit er 270 euro in de spaarpot.'],
-   uitleg: ['De punten zijn (0, 300), (1, 270), (2, 150), (3, 150), (4, 210), (5, 240) en (6, 240).']},
-  {id: 'B4d', nr: '4', deel: 'd', ctx: 'b4g', dom: DB1, vraag: ['Wanneer daalt het bedrag het snelst: van week 0 tot 1 of van week 1 tot 2?'], type: 'stappen', nodig: ['0', '1', '2'],
-   velden: [{tpl: 'Van week 0 tot 1: {} − {} = {} euro minder', ans: [300, 270, 30]}, {tpl: 'Van week 1 tot 2: {} − {} = {} euro minder', ans: [270, 150, 120]},
+   hint: ['De verticale as begint bij 100.', 'Eén hokje omhoog is 50 euro.', 'Na week 1 zit er 250 euro in de spaarpot.'],
+   uitleg: ['De punten zijn (0, 300), (1, 250), (2, 150), (3, 150), (4, 200), (5, 250) en (6, 250).']},
+  {id: 'B4d', aflees: [[0,300],[1,250],[2,150]], nr: '4', deel: 'd', ctx: 'b4g', dom: DB1, vraag: ['Wanneer daalt het bedrag het snelst: van week 0 tot 1 of van week 1 tot 2?'], type: 'stappen', nodig: ['0', '1', '2'],
+   velden: [{tpl: 'Van week 0 tot 1: {} − {} = {} euro minder', ans: [300, 250, 50]}, {tpl: 'Van week 1 tot 2: {} − {} = {} euro minder', ans: [250, 150, 100]},
             {lab: 'Het snelst daalt het', soort: 'keuze', opties: [KIES, 'van week 0 tot 1', 'van week 1 tot 2'], ans: 2}],
    hint: ['Lees de bedragen in de tabel of de grafiek af.', 'Waar is de grafiek het steilst?'],
-   uitleg: ['300 − 270 = 30 euro.', '270 − 150 = 120 euro.', 'Van week 1 tot 2 daalt het het snelst. Daar is de grafiek het steilst.']},
+   uitleg: ['300 − 250 = 50 euro.', '250 − 150 = 100 euro.', 'Van week 1 tot 2 daalt het het snelst. Daar is de grafiek het steilst.']},
 
-  {id: 'BU1', nr: 'U1', deel: '', ctx: 'bU1', dom: DB1, route: ['u'], vraag: ['Gebruik de grafiek.'], type: 'stappen',
+  {id: 'BU1', aflees: [[8,-2],[18,-2],[9,0],[16,0],[15,1],[19,-3]], nr: 'U1', deel: '', ctx: 'bU1', dom: DB1, route: ['u'], vraag: ['Gebruik de grafiek.'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Op welke tijden was het −2 °C?']},
            {letter: 'b', bij: 1, vraag: ['Hoeveel uur was de temperatuur boven nul?']},
            {letter: 'c', bij: 2, vraag: ['Hoeveel graden daalde de temperatuur van 15:00 tot 19:00 uur?']},
@@ -709,7 +710,7 @@ const SECTIES = [
             {lab: 'De tweede coördinaat is −2 bij punt', soort: 'keuze', opties: [KIES, 'R', 'Z'], ans: 2}],
    hint: ['Zoek −2 op de verticale as en ga naar rechts.', 'Boven nul: de grafiek ligt boven de horizontale as.', 'De tweede coördinaat is de hoogte van het punt.'],
    uitleg: ['a: om 8:00 en om 18:00 uur.', 'b: van 9:00 tot 16:00 uur. 16 − 9 = 7 uur.', 'c: van 1 °C naar −3 °C is 4 graden.', 'd: punt Z(18, −2). De tweede coördinaat is −2.']},
-  {id: 'BU2', nr: 'U2', deel: 'a–b', ctx: 'bU2', dom: DB1, eind: COORD, route: ['u'], vraag: ['Gebruik het assenstelsel.'], type: 'stappen',
+  {id: 'BU2', aflees: [[-2,3],[-4,-1]], nr: 'U2', deel: 'a–b', ctx: 'bU2', dom: DB1, eind: COORD, route: ['u'], vraag: ['Gebruik het assenstelsel.'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Hoe kom je vanuit O bij punt B(3, −2)?']},
            {letter: 'b', bij: 1, vraag: ['Schrijf de coördinaten van A en C op.']}],
    velden: [{lab: 'Naar punt B ga je', soort: 'keuze', opties: [KIES, '3 hokjes naar rechts en 2 naar beneden', '3 hokjes naar links en 2 naar boven', '2 hokjes naar rechts en 3 naar beneden'], ans: 1},
@@ -746,13 +747,13 @@ const GB5b = G({geenZaagX: true, x: [7, 11.5], y: [0, 200], xs: 1, ys: 20, gridX
 const PTREIN = [[7, 0], [8, 60], [8.5, 60], [9.5, 120], [10, 120], [11, 180]], PAUTO = [[8, 0], [9, 80], [9.5, 80], [10, 120], [10.5, 180]];
 const GB8 = G({x: [0, 21], y: [0, 4.4], xs: 4, ys: 1, gridX: 1, gridY: .5, xmax: 20, ymax: 4, labTekstX: minLab(7, 40, 20), lx: 'tijd', ly: 'afstand in km'});
 const PFIETS8 = [[0, 0], [4, .8], [8, 1.4], [12, 1.9], [16, 2.6], [20, 4]], PBUS8 = [[4, 0], [6, 1], [7, 1], [8, 1.4], [9, 2], [11, 2], [12, 2.5], [13, 2.5], [15, 4]];
-const GB9 = G({x: [0, 12.8], y: [0, 12], xs: 2, gridX: 1, ys: 1, snapX: 2, snapY: .5, xmax: 12, ymax: 11, lx: 'leeftijd in weken', ly: 'gewicht in kg'});
-const PMAX = [[0, 1], [2, 3], [4, 5], [6, 6.5], [8, 8], [10, 9], [12, 10]];
-const TBO = {kop: ['leeftijd in weken', 'gewicht in kg'], xs: [0, 2, 4, 6, 8, 10, 12], ans: [.5, 2, 4, 6.5, 8.5, 10, 11]};
-const GBO9 = G({x: [8, 20.8], y: [10, 24.5], xs: 2, ys: 2, gridY: 1, snapX: 2, snapY: 1, xmax: 20, ymax: 24, lx: 'tijd in uren', ly: 'temperatuur in °C'});
+const GB9 = G({x: [0, 12.8], y: [0, 12], xs: 2, gridX: 1, ys: 1, rooster: 1, snapX: 2, snapY: 1, xmax: 12, ymax: 11, lx: 'leeftijd in weken', ly: 'gewicht in kg'});
+const PMAX = [[0, 1], [2, 3], [4, 5], [6, 6], [8, 8], [10, 9], [12, 10]];
+const TBO = {kop: ['leeftijd in weken', 'gewicht in kg'], xs: [0, 2, 4, 6, 8, 10, 12], ans: [0, 1, 3, 6, 9, 10, 11]};
+const GBO9 = G({x: [8, 20.8], y: [10, 24.5], xs: 2, gridX: 1, ys: 2, rooster: 1, snapX: 2, snapY: 1, xmax: 20, ymax: 24, lx: 'tijd in uren', ly: 'temperatuur in °C'});
 const PTIM = [[8, 13], [10, 16], [12, 20], [14, 22], [16, 21], [18, 18], [20, 16]];
 const TLISA = {kop: ['tijd in uren', 'temperatuur in °C'], xs: [8, 10, 12, 14, 16, 18, 20], ans: [12, 14, 17, 20, 21, 20, 18]};
-const GBU5 = G({x: [6, 24.6], y: [10, 24.5], xs: 2, ys: 2, gridY: 1, snapX: 2, snapY: 1, xmax: 22, ymax: 24, lx: 'tijd in uren', ly: 'temperatuur in °C'});
+const GBU5 = G({x: [6, 24.6], y: [10, 24.5], xs: 2, gridX: 1, ys: 2, rooster: 1, snapX: 2, snapY: 1, xmax: 22, ymax: 24, lx: 'tijd in uren', ly: 'temperatuur in °C'});
 const TDH = {kop: ['tijd in uren', 'Den Helder in °C'], xs: [6, 8, 10, 12, 14, 16, 18, 20, 22], ans: [14, 15, 16, 17, 18, 18, 17, 16, 15]};
 const TARN = {kop: ['tijd in uren', 'Arnhem in °C'], xs: [6, 8, 10, 12, 14, 16, 18, 20, 22], ans: [12, 14, 16, 19, 22, 23, 21, 16, 13]};
 const rij = t => t.xs.map((x, k) => [x, t.ans[k]]);
@@ -781,20 +782,20 @@ SECTIES.push(
             {lab: 'Als eerste aan was', soort: 'keuze', opties: [KIES, 'Kim', 'Bas'], ans: 2}],
    hint: ['Stoppen zie je aan een plat stuk.', 'De trein stopt twee keer: twee platte stukken.', 'Wie is het eerst bij 180 km?'],
    uitleg: ['a: grafiek ① heeft één plat stuk. Dat is Bas.', 'b: beide grafieken eindigen bij 180 km.', 'c: grafiek ② begint om 7:00 uur.', 'd: Bas stopte één keer.', 'e: Bas is om half 11 in Groningen, Kim om 11:00 uur.']},
-  {id: 'B6', nr: '6', deel: '', ctx: 'b6', dom: DB2, vraag: ['Gebruik de grafieken.'], type: 'stappen',
+  {id: 'B6', aflees: [[10,120]], nr: '6', deel: '', ctx: 'b6', dom: DB2, vraag: ['Gebruik de grafieken.'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Hoe laat haalde Bas de trein in?']}, {letter: 'b', bij: 1, vraag: ['Waarom is één assenstelsel handig?']}],
    velden: [{lab: 'Bas haalde de trein in om', soort: 'keuze', opties: [KIES, '9:30 uur', '10:00 uur', '10:30 uur'], ans: 2},
             {lab: 'Handig, want', soort: 'keuze', opties: [KIES, 'je kunt de grafieken goed vergelijken.', 'de grafieken worden mooier.', 'je hoeft minder te tekenen.'], ans: 1}],
    hint: ['Waar kruisen de lijnen elkaar?', 'Twee lijnen in één assenstelsel kun je naast elkaar zien.'],
    uitleg: ['a: om 10:00 uur zijn ze allebei op 120 km. Daarna rijdt Bas voorop.', 'b: in één assenstelsel kun je de grafieken goed vergelijken.']},
-  {id: 'B7', nr: '7', deel: '', ctx: 'b7', dom: DB2, route: ['o', 'd'], vraag: ['Gebruik de grafieken.'], type: 'stappen',
+  {id: 'B7', aflees: [[60,24],[60,16],[30,12]], nr: '7', deel: '', ctx: 'b7', dom: DB2, route: ['o', 'd'], vraag: ['Gebruik de grafieken.'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Wie fietste na 60 minuten voorop?', 'Hoe zie je dat?']}, {letter: 'b', bij: 2, vraag: ['Na hoeveel minuten waren Lotte en Ravi even ver?']}],
    velden: [{lab: 'Voorop fietste', soort: 'keuze', opties: [KIES, 'Lotte', 'Ravi'], ans: 1},
             {lab: 'Je ziet het, want', soort: 'keuze', opties: [KIES, 'haar grafiek ligt hoger.', 'haar grafiek is een rechte lijn.', 'haar grafiek begint bij 0.'], ans: 1},
             {tpl: 'Na {} minuten', ans: [30]}],
    hint: ['Hoger in de grafiek is verder gefietst.', 'Even ver: de lijnen raken of kruisen elkaar.'],
    uitleg: ['a: na 60 minuten ligt de grafiek van Lotte boven die van Ravi.', 'b: na 30 minuten zijn ze allebei op 12 km.']},
-  {id: 'B8', nr: '8', deel: '', ctx: 'b8', dom: DB2, vraag: ['Gebruik de grafieken.'], type: 'stappen',
+  {id: 'B8', aflees: [[4,0],[8,1.4],[15,4],[20,4]], nr: '8', deel: '', ctx: 'b8', dom: DB2, vraag: ['Gebruik de grafieken.'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Bij wie hoort grafiek A?']}, {letter: 'b', bij: 1, vraag: ['Hoe ver is het naar school?']},
            {letter: 'c', bij: 2, vraag: ['Hoe laat vertrok de bus?']}, {letter: 'd', bij: 3, vraag: ['Hoe laat haalde de bus de fiets in?']},
            {letter: 'e', bij: 4, vraag: ['Wie was eerder op school?']}, {letter: 'f', bij: 5, vraag: ['Yusuf fietst het laatste stuk het snelst.', 'Hoe zie je dat?']}],
@@ -807,16 +808,16 @@ SECTIES.push(
    uitleg: ['a: grafiek A heeft geen platte stukken. Dat is de fiets.', 'b: beide grafieken eindigen bij 4 km.', 'c: grafiek B begint om 7:44 uur.', 'd: om 7:48 uur kruisen de lijnen.', 'e: de bus is om 7:55 uur op school, Yusuf om 8:00 uur.', 'f: het laatste stuk van grafiek A is het steilst.']},
   {id: 'B9a', nr: '9', deel: 'a', ctx: 'b9', dom: DB2, eind: TEKENT, route: ['d', 'u'], vraag: ['Teken de grafiek van Bo.'].concat(TEKEN.slice(1)), type: 'grafiek', g: GB9, pts: rij(TBO), volgorde: 'x', min: 7, bron: [TBO],
    vast: [{pts: PMAX, kleur: BLAUW, label: 'Max'}],
-   hint: ['Eén hokje omhoog is 1 kg. Een half hokje is 0,5 kg.', 'Het eerste punt is (0; 0,5).'],
-   uitleg: ['De punten zijn (0; 0,5), (2, 2), (4, 4), (6; 6,5), (8; 8,5), (10, 10) en (12, 11).']},
-  {id: 'B9b', nr: '9', deel: 'b–d', ctx: 'b9g', dom: DB2, route: ['d', 'u'], vraag: ['Gebruik de grafieken.'], type: 'stappen',
+   hint: ['Eén hokje omhoog is 1 kg.', 'Het eerste punt is (0, 0).'],
+   uitleg: ['De punten zijn (0, 0), (2, 1), (4, 3), (6, 6), (8, 9), (10, 10) en (12, 11).']},
+  {id: 'B9b', aflees: [[6,6]], nr: '9', deel: 'b–d', ctx: 'b9g', dom: DB2, route: ['d', 'u'], vraag: ['Gebruik de grafieken.'], type: 'stappen',
    delen: [{letter: 'b', bij: 0, vraag: ['Wie groeide de eerste 4 weken het snelst?']}, {letter: 'c', bij: 1, vraag: ['Hoe zie je dat in de grafiek?']}, {letter: 'd', bij: 2, vraag: ['Na hoeveel weken waren ze even zwaar?']}],
    velden: [{lab: 'Het snelst groeide', soort: 'keuze', opties: [KIES, 'Max', 'Bo'], ans: 1},
             {lab: 'Je ziet het, want', soort: 'keuze', opties: [KIES, 'die grafiek is daar steiler.', 'die grafiek ligt lager.', 'die grafiek is korter.'], ans: 1},
             {tpl: 'Na {} weken', ans: [6]}],
-   hint: ['Max: van 1 naar 5 kg. Bo: van 0,5 naar 4 kg.', 'Even zwaar: de lijnen raken elkaar.'],
-   uitleg: ['b: Max groeit 4 kg. Bo groeit 3,5 kg.', 'c: de grafiek van Max is steiler.', 'd: na 6 weken wegen ze allebei 6,5 kg.']},
-  {id: 'BO9', nr: 'O9', deel: 'a–b', ctx: 'bO9', dom: DB2, route: ['o'], vraag: ['Gebruik de grafiek van Tim.'], type: 'stappen',
+   hint: ['Max: van 1 naar 5 kg. Bo: van 0 naar 3 kg.', 'Even zwaar: de lijnen raken elkaar.'],
+   uitleg: ['b: Max groeit 4 kg. Bo groeit 3 kg.', 'c: de grafiek van Max is steiler.', 'd: na 6 weken wegen ze allebei 6 kg.']},
+  {id: 'BO9', aflees: [[14,22]], nr: 'O9', deel: 'a–b', ctx: 'bO9', dom: DB2, route: ['o'], vraag: ['Gebruik de grafiek van Tim.'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Wat is de hoogste temperatuur bij Tim?']}, {letter: 'b', bij: 1, vraag: ['Wat is de stapgrootte op de assen?']}],
    velden: [{tpl: 'Hoogste temperatuur: {} °C', ans: [22]}, {tpl: 'Horizontale as: {} uur', ans: [2]}, {tpl: 'Verticale as: {} graden', ans: [2]}],
    hint: ['Zoek het hoogste punt.', 'Kijk hoeveel de getallen langs de as steeds groter worden.'],
@@ -825,7 +826,7 @@ SECTIES.push(
    vast: [{pts: PTIM, kleur: BLAUW, label: 'Tim'}],
    hint: ['Eén klein hokje omhoog is 1 graad.', 'Het eerste punt is (8, 12).'],
    uitleg: ['De punten zijn (8, 12), (10, 14), (12, 17), (14, 20), (16, 21), (18, 20) en (20, 18).']},
-  {id: 'BO9d', nr: 'O9', deel: 'd–f', ctx: 'bO9g', dom: DB2, route: ['o'], vraag: ['Vergelijk de grafieken.'], type: 'stappen',
+  {id: 'BO9d', aflees: [[16,21]], nr: 'O9', deel: 'd–f', ctx: 'bO9g', dom: DB2, route: ['o'], vraag: ['Vergelijk de grafieken.'], type: 'stappen',
    delen: [{letter: 'd', bij: 0, vraag: ['Welke grafiek is het steilst van 8:00 tot 10:00 uur?']}, {letter: 'e', bij: 1, vraag: ['Kies het goede woord.']}, {letter: 'f', bij: 2, vraag: ['Hoe laat was het bij Tim en Lisa even warm?']}],
    velden: [{lab: 'Het steilst is de grafiek van', soort: 'keuze', opties: [KIES, 'Tim', 'Lisa'], ans: 1},
             {lab: 'Van 8 tot 10 uur stijgt het bij Lisa … dan bij Tim', soort: 'keuze', opties: [KIES, 'sneller', 'langzamer'], ans: 2},
@@ -839,7 +840,7 @@ SECTIES.push(
    vast: [{pts: rij(TDH), kleur: BLAUW, label: 'Den Helder'}],
    hint: ['De verticale as begint bij 10.', 'Het eerste punt is (6, 12).'],
    uitleg: ['De punten zijn (6, 12), (8, 14), (10, 16), (12, 19), (14, 22), (16, 23), (18, 21), (20, 16) en (22, 13).']},
-  {id: 'BU5c', nr: 'U5', deel: 'c–d', ctx: 'bU5g', dom: DB2, route: ['u'], vraag: ['Vergelijk de grafieken.'], type: 'stappen',
+  {id: 'BU5c', aflees: [[10,16],[20,16]], nr: 'U5', deel: 'c–d', ctx: 'bU5g', dom: DB2, route: ['u'], vraag: ['Vergelijk de grafieken.'], type: 'stappen',
    delen: [{letter: 'c', bij: 0, vraag: ['Op welke tijden was het in de twee steden even warm?']}, {letter: 'd', bij: 1, vraag: ['Wanneer was het in Arnhem warmer dan in Den Helder?']}],
    velden: [{tpl: 'Om {}:00 uur en om {}:00 uur', ans: [10, 20]},
             {lab: 'In Arnhem was het warmer', soort: 'keuze', opties: [KIES, 'van 10:00 tot 20:00 uur', 'van 6:00 tot 10:00 uur', 'van 20:00 tot 22:00 uur'], ans: 1}],
@@ -882,18 +883,18 @@ SECTIES.push(
  {id: 's3', titel: '§ 2.3 Aflezen en controleren', niveau: ['b'], items: [
   {id: 'ub3', theorie: true, titel: 'Uitleg: aflezen en controleren', ctx: 'uitleg', anim: {soort: 'h2', vb: 'b3'},
    controle: {vraag: 'Je leest af: bij € 75 hoort 5 uur. Hoe controleer je dat met de formule?', opties: ['Je rekent 5 × 15 uit.', 'Je rekent 75 × 15 uit.', 'Je rekent 75 − 5 uit.'], ans: 0, terug: 3}},
-  {id: 'B10', nr: '10', deel: '', ctx: 'b10', dom: DB3, vraag: ['Gebruik de grafiek.'], type: 'stappen', nodig: ['12,50', '250', '125'],
+  {id: 'B10', aflees: [[20,250],[10,125]], nr: '10', deel: '', ctx: 'b10', dom: DB3, vraag: ['Gebruik de grafiek.'], type: 'stappen', nodig: ['12,50', '250', '125'],
    delen: [{letter: 'a', bij: 0, vraag: ['Lees af: hoeveel weken moet Lina sparen voor € 250?']}, {letter: 'b', bij: 1, vraag: ['Doe het aantal weken keer € 12,50.']},
            {letter: 'c', bij: 2, vraag: ['Klopt het dat er € 250 uitkomt?']}, {letter: 'd', bij: 3, vraag: ['Lees af: hoeveel weken horen bij € 125?']}],
    velden: [{tpl: '{} weken', ans: [20]}, {tpl: '{} × 12,50 = {}', ans: [20, 250]}, {lab: 'Klopt het?', soort: 'keuze', opties: KLOPT, ans: 1}, {tpl: '{} weken', ans: [10]}],
    hint: ['Zoek 250 op de verticale as. Ga naar rechts tot de lijn. Ga dan recht naar beneden.', 'Eén hokje op de horizontale as is 5 weken.'],
    uitleg: ['a: bij € 250 hoort 20 weken.', 'b: 20 × 12,50 = 250', 'c: ja, het klopt.', 'd: bij € 125 hoort 10 weken.']},
-  {id: 'B11', nr: '11', deel: '', ctx: 'b11', dom: DB3, eind: CONTROLE, vraag: ['Gebruik de grafiek.'], type: 'stappen', nodig: ['90', '15'],
+  {id: 'B11', aflees: [[6,90]], nr: '11', deel: '', ctx: 'b11', dom: DB3, eind: CONTROLE, vraag: ['Gebruik de grafiek.'], type: 'stappen', nodig: ['90', '15'],
    delen: [{letter: 'a', bij: 0, vraag: ['Bij hoeveel uur hoort een loon van € 90?']}, {letter: 'b', bij: 1, vraag: ['Controleer je antwoord met de formule.']}],
    velden: [{tpl: '{} uur', ans: [6]}, {tpl: '{} × 15 = {}', ans: [6, 90]}, {lab: 'Klopt het?', soort: 'keuze', opties: KLOPT, ans: 1}],
    hint: ['Zoek 90 op de verticale as.', 'Vul het aantal uur in de formule in.'],
    uitleg: ['a: bij € 90 hoort 6 uur.', 'b: 6 × 15 = 90. Het klopt.']},
-  {id: 'B12', nr: '12', deel: '', ctx: 'b12', dom: DB3, eind: CONTROLE, vraag: ['Lees af en controleer.'], type: 'stappen', nodig: ['50', '80', '10', '20'],
+  {id: 'B12', aflees: [[3,50],[6,80]], nr: '12', deel: '', ctx: 'b12', dom: DB3, eind: CONTROLE, vraag: ['Lees af en controleer.'], type: 'stappen', nodig: ['50', '80', '10', '20'],
    delen: [{letter: 'a', bij: 0, vraag: ['Lees af: hoeveel nachten horen bij € 50?']}, {letter: 'b', bij: 1, vraag: ['Vul het aantal nachten in de formule in.']},
            {letter: 'c', bij: 2, vraag: ['Klopt het dat de kosten € 50 zijn?']}, {letter: 'd', bij: 3, vraag: ['Hoeveel nachten kan Pim kamperen voor € 80?', 'Controleer je antwoord.']}],
    velden: [{tpl: '{} nachten', ans: [3]}, {tpl: '{} × 10 + 20 = {}', ans: [3, 50]}, {lab: 'Klopt het?', soort: 'keuze', opties: KLOPT, ans: 1},
@@ -904,7 +905,7 @@ SECTIES.push(
    hint: ['Vul 2 in: 2 × 15 + 30 = …', 'Eerst keer, dan plus.'], uitleg: ['2 × 15 + 30 = 60', '4 × 15 + 30 = 90', 'Zo verder: 120, 150, 180.']},
   {id: 'B13b', nr: '13', deel: 'b', ctx: 'b13', dom: DB3, eind: TEKENT, vraag: TEKENF, type: 'grafiek', g: GB13, f: fB13, min: 3, bron: ['B13a'],
    hint: ['Gebruik de punten uit je tabel.', 'Bijvoorbeeld (0, 30) en (2, 60).'], uitleg: ['Punt (0, 30)', 'Punt (4, 90)', 'Punt (10, 180)', 'De punten liggen op een rechte lijn.']},
-  {id: 'B13c', nr: '13', deel: 'c–f', ctx: 'b13g', dom: DB3, eind: CONTROLE, vraag: ['Lees af en controleer.'], type: 'stappen', nodig: ['135', '105'],
+  {id: 'B13c', aflees: [[7,135],[5,105]], nr: '13', deel: 'c–f', ctx: 'b13g', dom: DB3, eind: CONTROLE, vraag: ['Lees af en controleer.'], type: 'stappen', nodig: ['135', '105'],
    delen: [{letter: 'c', bij: 0, vraag: ['Hoeveel uur hoort bij € 135?']}, {letter: 'd', bij: 1, vraag: ['Controleer dit met de formule.']},
            {letter: 'e', bij: 2, vraag: ['Hoeveel uur hoort bij € 105?', 'Controleer je antwoord.']}],
    velden: [{tpl: '{} uur', ans: [7]}, {tpl: '{} × 15 + 30 = {}', ans: [7, 135]}, {tpl: '{} uur', ans: [5]}, {tpl: '{} × 15 + 30 = {}', ans: [5, 105]}],
@@ -914,7 +915,7 @@ SECTIES.push(
    hint: ['Vul 10 in: 10 × 4 + 20 = …'], uitleg: ['10 × 4 + 20 = 60', '20 × 4 + 20 = 100', 'Zo verder: 140, 180, 220.']},
   {id: 'B14b', nr: '14', deel: 'b', ctx: 'b14', dom: DB3, eind: TEKENT, route: ['d', 'u'], vraag: TEKENF, type: 'grafiek', g: GB14, f: fB14, min: 3, bron: ['B14a'],
    hint: ['De verticale as begint bij 20.', 'Gebruik bijvoorbeeld (0, 20) en (10, 60).'], uitleg: ['Punt (0, 20)', 'Punt (20, 100)', 'Punt (50, 220)']},
-  {id: 'B14c', nr: '14', deel: 'c–d', ctx: 'b14g', dom: DB3, eind: CONTROLE, route: ['d', 'u'], vraag: ['In een maand betaalt Fenna € 80.'], type: 'stappen', nodig: ['80', '4', '20'],
+  {id: 'B14c', aflees: [[15,80]], nr: '14', deel: 'c–d', ctx: 'b14g', dom: DB3, eind: CONTROLE, route: ['d', 'u'], vraag: ['In een maand betaalt Fenna € 80.'], type: 'stappen', nodig: ['80', '4', '20'],
    delen: [{letter: 'c', bij: 0, vraag: ['Hoeveel lessen had ze?']}, {letter: 'd', bij: 1, vraag: ['Controleer je antwoord.']}],
    velden: [{tpl: '{} lessen', ans: [15]}, {tpl: '{} × 4 + 20 = {}', ans: [15, 80]}],
    hint: ['Zoek 80 op de verticale as.', 'Eén klein hokje op de horizontale as is 5 lessen.'],
@@ -923,7 +924,7 @@ SECTIES.push(
    hint: ['Vul 2 in: 2 × 8 + 6 = …', 'Eerst keer, dan plus.'], uitleg: ['2 × 8 + 6 = 22', '4 × 8 + 6 = 38', 'Zo verder: 54, 70, 86.']},
   {id: 'BO14b', nr: 'O14', deel: 'b', ctx: 'bO14', dom: DB3, eind: TEKENT, route: ['o'], vraag: TEKENF, type: 'grafiek', g: GBO14, f: fBO14, min: 3, bron: ['BO14a'],
    hint: ['De verticale as begint bij 6. Elk hokje is 8 euro.', 'Gebruik bijvoorbeeld (0, 6) en (2, 22).'], uitleg: ['Punt (0, 6)', 'Punt (4, 38)', 'Punt (10, 86)']},
-  {id: 'BO14c', nr: 'O14', deel: 'c–f', ctx: 'bO14g', dom: DB3, eind: CONTROLE, route: ['o'], vraag: ['Lees af en controleer.'], type: 'stappen', nodig: ['46', '78'],
+  {id: 'BO14c', aflees: [[5,46],[9,78]], nr: 'O14', deel: 'c–f', ctx: 'bO14g', dom: DB3, eind: CONTROLE, route: ['o'], vraag: ['Lees af en controleer.'], type: 'stappen', nodig: ['46', '78'],
    delen: [{letter: 'c', bij: 0, vraag: ['Hoeveel dagen horen bij € 46?']}, {letter: 'd', bij: 1, vraag: ['Vul dat aantal dagen in de formule in.']},
            {letter: 'e', bij: 2, vraag: ['Hoelang kun je een kano huren voor € 78?']}, {letter: 'f', bij: 3, vraag: ['Controleer je antwoord met de formule.']}],
    velden: [{tpl: '{} dagen', ans: [5]}, {tpl: '{} × 8 + 6 = {}', ans: [5, 46]}, {tpl: '{} dagen', ans: [9]}, {tpl: '{} × 8 + 6 = {}', ans: [9, 78]}],
@@ -933,7 +934,7 @@ SECTIES.push(
    hint: ['Vul 2 in: 0,50 + 0,10 × 2 = …', 'Eerst keer, dan plus.'], uitleg: ['0,50 + 0,10 × 0 = 0,50', '0,50 + 0,10 × 2 = 0,70', 'Zo verder: 0,90; 1,10; 1,30.']},
   {id: 'BU6b', nr: 'U6', deel: 'b', ctx: 'bU6', dom: DB3, eind: TEKENT, route: ['u'], vraag: TEKENF, type: 'grafiek', g: GBU6, f: fBU6, min: 3, bron: ['BU6a'],
    hint: ['Elk hokje op de verticale as is 0,10 euro.'], uitleg: ['Punt (0; 0,50)', 'Punt (4; 0,90)', 'Punt (8; 1,30)']},
-  {id: 'BU6c', nr: 'U6', deel: 'c', ctx: 'bU6g', dom: DB3, eind: CONTROLE, route: ['u'], vraag: ['Mees betaalt € 1,00.', 'Lees af hoeveel minuten hij heeft geladen.', 'Controleer je antwoord.'], type: 'stappen',
+  {id: 'BU6c', aflees: [[5,1]], nr: 'U6', deel: 'c', ctx: 'bU6g', dom: DB3, eind: CONTROLE, route: ['u'], vraag: ['Mees betaalt € 1,00.', 'Lees af hoeveel minuten hij heeft geladen.', 'Controleer je antwoord.'], type: 'stappen',
    velden: [{tpl: '{} minuten', ans: [5]}, {tpl: '0,50 + 0,10 × {} = {}', ans: [5, 1]}],
    hint: ['Zoek 1,00 op de verticale as.'], uitleg: ['Bij € 1,00 hoort 5 minuten.', '0,50 + 0,10 × 5 = 1,00. Het klopt.']}
  ]}
@@ -950,7 +951,7 @@ const NEGGETAL = 'WI/K/5.4 · rekenen met negatieve getallen', LETTERF = 'WI/K/4
 // routes uit het boek: ondersteunend 1-2-O3-4-5-6, doorlopend 1-2-3-4-5-6, uitdagend 1-2-4-5-6-U1
 const TK1 = {kop: ['tijd in uren', 'temperatuur in °C'], xs: [0, 1, 2, 3, 4, 5, 6], ans: [-2, -5, -6, -9, -8, -4, -1]};
 const TK2 = {kop: ['tijd in uren', 'temperatuur in °C'], xs: [-4, -3, -2, -1, 0], ans: [0, -1, -1, -2, -2]};
-const GK1 = G({x: [0, 6.6], y: [-10, 1.6], xs: 1, ys: 2, gridY: 1, snapX: 1, snapY: 1, xmax: 6, ymax: 1, lx: 'tijd in uren', ly: 'temperatuur in °C'});
+const GK1 = G({x: [0, 6.6], y: [-10, 1.6], xs: 1, gridX: .5, ys: 2, rooster: 1, snapX: 1, snapY: 1, xmax: 6, ymax: 1, lx: 'tijd in uren', ly: 'temperatuur in °C'});
 const GK2 = G({x: [-4.6, 6.6], y: [-10, 1.6], xs: 1, ys: 1, snapX: 1, snapY: 1, xmax: 6, ymax: 1, labTekstX: v => v < -4 || v > 6 ? null : neg(v), lx: 'tijd in uren', ly: 'temperatuur in °C'});
 const GXY4 = G({x: [-4.6, 4.6], y: [-4.6, 4.6], xs: 1, ys: 1, snapX: 1, snapY: 1, labTekstX: v => Math.abs(v) > 4 ? null : neg(v), labTekstY: v => Math.abs(v) > 4 ? null : neg(v), oorsprong: 'O', lx: '', ly: ''});
 const VK = [[-2, -3], [1, -2], [0, 1], [-3, 0]];
@@ -986,13 +987,13 @@ SECTIES.push(
   {id: 'K2c', nr: '2', deel: 'c', ctx: 'k2', dom: DK1, eind: TEKENT, vraag: ['Teken de grafiek bij de tabellen van opdracht 1 en 2.', 'Klik alle punten aan.', 'De app verbindt de punten.'], type: 'grafiek', g: GK2,
    pts: rij(TK2).concat(rij(TK1).slice(1)), volgorde: 'x', min: 11, bron: [TK2, TK1],
    hint: ['Negatieve tijd ligt links van de verticale as.', 'Het eerste punt is (−4, 0).'], uitleg: ['Links: (−4, 0), (−3, −1), (−2, −1), (−1, −2).', 'Rechts: de punten van opdracht 1.']},
-  {id: 'K3', nr: '3', deel: '', ctx: 'k3', dom: DK1, eind: COORD, route: ['d'], vraag: ['Gebruik het assenstelsel.'], type: 'stappen',
+  {id: 'K3', aflees: [[2,-3],[-1,-2]], nr: '3', deel: '', ctx: 'k3', dom: DK1, eind: COORD, route: ['d'], vraag: ['Gebruik het assenstelsel.'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Hoe kom je vanuit O bij punt A(−3, 1)?']}, {letter: 'b', bij: 1, vraag: ['Schrijf de coördinaten van B en C op.']}],
    velden: [{lab: 'Naar punt A ga je', soort: 'keuze', opties: [KIES, '3 hokjes naar links en 1 omhoog', '3 hokjes naar rechts en 1 omhoog', '1 hokje naar links en 3 omhoog'], ans: 1},
             {tpl: 'B( {} , {} )', ans: [2, -3]}, {tpl: 'C( {} , {} )', ans: [-1, -2]}],
    hint: ['De eerste coördinaat is negatief: naar links.', 'Onder de horizontale as is de tweede coördinaat negatief.'],
    uitleg: ['a: −3: 3 naar links. 1: 1 omhoog.', 'b: B(2, −3) en C(−1, −2).']},
-  {id: 'KO3', nr: 'O3', deel: '', ctx: 'kO3', dom: DK1, eind: COORD, route: ['o'], vraag: ['Punt A is (−3, −2).'], type: 'stappen',
+  {id: 'KO3', aflees: [[1,4],[3,-4]], nr: 'O3', deel: '', ctx: 'kO3', dom: DK1, eind: COORD, route: ['o'], vraag: ['Punt A is (−3, −2).'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Kies het goede woord.']}, {letter: 'b', bij: 2, vraag: ['Vul in voor punt B.']}, {letter: 'c', bij: 4, vraag: ['Schrijf de coördinaten van C op.']}],
    velden: [{lab: 'Naar A ga je eerst 3 hokjes naar', soort: 'keuze', opties: [KIES, 'links', 'rechts'], ans: 1}, {lab: 'Daarna ga je 2 hokjes', soort: 'keuze', opties: [KIES, 'omhoog', 'omlaag'], ans: 2},
             {tpl: 'Naar B ga je eerst {} hokje naar rechts.', ans: [1]}, {tpl: 'Daarna ga je {} hokjes omhoog.', ans: [4]}, {tpl: 'C( {} , {} )', ans: [3, -4]}],
@@ -1001,13 +1002,13 @@ SECTIES.push(
   {id: 'K4', nr: '4', deel: '', ctx: 'k4', dom: DK1, eind: COORD, vraag: ['Teken de punten C, D en E.', 'Klik op de goede plek.', 'Verkeerd punt?', 'Gebruik de gum.'], type: 'grafiek', g: GXY4,
    pts: [[3, -2], [-2, 1], [-3, -4]], geenLijn: true, min: 3,
    hint: ['Begin in O.', 'C(3, −2): 3 naar rechts en 2 omlaag.'], uitleg: ['C: 3 naar rechts, 2 omlaag.', 'D: 2 naar links, 1 omhoog.', 'E: 3 naar links, 4 omlaag.']},
-  {id: 'K5a', nr: '5', deel: 'a', ctx: 'k5', dom: DK1, eind: COORD, vraag: ['Schrijf de coördinaten van A, B en C op.'], type: 'stappen',
+  {id: 'K5a', aflees: [[-2,-3],[1,-2],[0,1]], nr: '5', deel: 'a', ctx: 'k5', dom: DK1, eind: COORD, vraag: ['Schrijf de coördinaten van A, B en C op.'], type: 'stappen',
    velden: [{tpl: 'A( {} , {} )', ans: [-2, -3]}, {tpl: 'B( {} , {} )', ans: [1, -2]}, {tpl: 'C( {} , {} )', ans: [0, 1]}],
    hint: ['Eerst opzij, dan omhoog of omlaag.', 'C ligt op de verticale as. De eerste coördinaat is dan 0.'], uitleg: ['A(−2, −3)', 'B(1, −2)', 'C(0, 1)']},
   {id: 'K5b', nr: '5', deel: 'b–c', ctx: 'k5', dom: DK1, eind: COORD, vraag: ['Teken vierkant ABCD.', 'Klik de hoekpunten aan in de volgorde A, B, C, D.', 'Waar moet D komen?', 'Van C naar D ga je net zo als van B naar A.'], type: 'grafiek', g: GXY4,
    pts: VK, volgorde: 'klik', min: 4,
    hint: ['Van B naar A: 3 naar links en 1 omlaag.', 'Doe hetzelfde vanuit C.'], uitleg: ['Van C(0, 1): 3 naar links en 1 omlaag.', 'D is (−3, 0).']},
-  {id: 'K5d', nr: '5', deel: 'd–f', ctx: 'k5g', dom: DK1, eind: COORD, vraag: ['Gebruik het vierkant.'], type: 'stappen',
+  {id: 'K5d', aflees: [[-3,0],[-1,-1]], nr: '5', deel: 'd–f', ctx: 'k5g', dom: DK1, eind: COORD, vraag: ['Gebruik het vierkant.'], type: 'stappen',
    delen: [{letter: 'd', bij: 0, vraag: ['Schrijf de coördinaten van D op.']}, {letter: 'f', bij: 1, vraag: ['Schrijf de coördinaten op van het snijpunt van de diagonalen.']}],
    velden: [{tpl: 'D( {} , {} )', ans: [-3, 0]}, {tpl: 'Snijpunt( {} , {} )', ans: [-1, -1]}],
    hint: ['D ligt op de horizontale as.', 'Het snijpunt is het punt waar de twee roze lijnen elkaar kruisen.'], uitleg: ['d: D(−3, 0).', 'f: de diagonalen kruisen in (−1, −1).']},
@@ -1043,9 +1044,9 @@ const TOS2 = {kop: ['tijd in uren', 'temperatuur in °C'], xs: [0, 4, 8, 12, 16,
 const GK12 = G({x: [-4.6, 6.6], y: [-4, 4.6], xs: 2, ys: 1, gridX: 1, snapX: 2, snapY: .5, xmax: 6, ymax: 4, labTekstX: v => v < -4 || v > 6 ? null : neg(v), lx: 't in uren', ly: 'temperatuur in °C'});
 const T12a = {kop: ['t in uren', 'dag ❶ in °C'], xs: [-4, -2, 0, 2, 4, 6], ans: [-3, 1, 3, 2, 1, -2]};
 const T12b = {kop: ['t in uren', 'dag ❷ in °C'], xs: [-4, -2, 0, 2, 4, 6], ans: [-2, 1, 2, 2, 2, -1]};
-const GKU2 = G({x: [0, 12.6], y: [-6, 22.5], xs: 1, ys: 2, gridY: 1, snapX: 1, snapY: 1, xmax: 12, ymax: 22, lx: 'maand', ly: 'temperatuur in °C'});
-const TUT = {kop: ['maand', 'Utrecht in °C'], xs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], ans: [4, 4, 7, 10, 14, 17, 19, 19, 16, 12, 8, 5]};
-const TOSL = {kop: ['maand', 'Oslo in °C'], xs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], ans: [-4, -3, 0, 5, 14, 18, 20, 19, 12, 6, 1, -3]};
+const GKU2 = G({x: [0, 12.6], y: [-6, 24.5], xs: 1, ys: 2, rooster: 2, snapX: 1, snapY: 2, xmax: 12, ymax: 22, lx: 'maand', ly: 'temperatuur in °C'});
+const TUT = {kop: ['maand', 'Utrecht in °C'], xs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], ans: [4, 4, 7, 10, 14, 17, 19, 20, 16, 12, 8, 5]};
+const TOSL = {kop: ['maand', 'Oslo in °C'], xs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], ans: [-4, -2, 0, 4, 14, 18, 22, 20, 12, 6, 2, -2]};
 Object.assign(CTX, {
   k7:  {intro: ['Joep fietst naar school.', 'Ilse gaat met de bus.', 'Je ziet de grafieken A en B.'],
         links: () => `<div class="vt-titel">Grafiek A</div>${svgHTML(GK7, {lijnen: [{pts: PFK, kleur: GROEN}]})}<div class="vt-titel">Grafiek B</div>${svgHTML(GK7, {lijnen: [{pts: PBK, kleur: ROZE}]})}`},
@@ -1073,19 +1074,19 @@ SECTIES.push(
             {lab: 'Eerder op school was', soort: 'keuze', opties: [KIES, 'Joep', 'Ilse'], ans: 2}],
    hint: ['Een bus stopt bij haltes: je ziet platte stukken.', 'Eén klein hokje is 1 minuut.', 'Wie is het eerst bij 5 km?'],
    uitleg: ['a: grafiek B heeft platte stukken. Dat is de bus.', 'b: de grafieken eindigen bij 5 km.', 'c: grafiek B begint om 8:06 uur.', 'd: Ilse is om 8:14 uur op school, Joep om 8:20 uur.']},
-  {id: 'K8', nr: '8', deel: '', ctx: 'k8', dom: DK2, vraag: ['Gebruik de grafieken in één assenstelsel.'], type: 'stappen',
+  {id: 'K8', aflees: [[12,2.8]], nr: '8', deel: '', ctx: 'k8', dom: DK2, vraag: ['Gebruik de grafieken in één assenstelsel.'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Hoe laat haalde de bus Joep in?']}, {letter: 'b', bij: 1, vraag: ['Welke vraag kun je nu makkelijker beantwoorden?']}],
    velden: [{lab: 'De bus haalde Joep in om', soort: 'keuze', opties: [KIES, '8:08 uur', '8:12 uur', '8:14 uur'], ans: 2},
             {lab: 'Makkelijker is:', soort: 'keuze', opties: [KIES, 'Hoe laat haalde de bus Joep in?', 'Hoe ver is het naar school?'], ans: 1}],
    hint: ['Inhalen: de lijnen kruisen elkaar.', 'In één assenstelsel zie je beide grafieken tegelijk.'],
    uitleg: ['a: om 8:12 uur zijn ze allebei op 2,8 km.', 'b: inhalen zie je pas goed als de grafieken in één assenstelsel staan.']},
-  {id: 'K9', nr: '9', deel: '', ctx: 'k9', dom: DK2, route: ['o', 'd'], vraag: ['Gebruik de grafieken.'], type: 'stappen', nodig: ['16'],
+  {id: 'K9', aflees: [[16,22],[16,16]], nr: '9', deel: '', ctx: 'k9', dom: DK2, route: ['o', 'd'], vraag: ['Gebruik de grafieken.'], type: 'stappen', nodig: ['16'],
    delen: [{letter: 'a', bij: 0, vraag: ['Op welke dag was de hoogste temperatuur?']}, {letter: 'b', bij: 1, vraag: ['Hoe groot is het verschil om 16 uur?']}, {letter: 'c', bij: 2, vraag: ['Wanneer was het op 10 mei warmer dan op 11 mei?']}],
    velden: [{lab: 'De hoogste temperatuur was op', soort: 'keuze', opties: [KIES, '10 mei', '11 mei'], ans: 1}, {tpl: '{} − {} = {} graden', ans: [22, 16, 6]},
             {lab: 'Op 10 mei was het warmer', soort: 'keuze', opties: [KIES, 'van 12 tot 20 uur', 'van 0 tot 12 uur', 'van 20 tot 24 uur'], ans: 1}],
    hint: ['Zoek het hoogste punt.', 'Lees om 16 uur beide grafieken af.', 'Warmer: die grafiek ligt hoger.'],
    uitleg: ['a: op 10 mei werd het 22 °C.', 'b: om 16 uur: 22 − 16 = 6 graden.', 'c: van 12 tot 20 uur ligt de grafiek van 10 mei hoger.']},
-  {id: 'K10', nr: '10', deel: '', ctx: 'k10', dom: DK2, vraag: ['Gebruik de grafieken.'], type: 'stappen', nodig: ['0', '13', '15', '16'],
+  {id: 'K10', aflees: [[0,150],[0,60],[4,20],[4,-40]], nr: '10', deel: '', ctx: 'k10', dom: DK2, vraag: ['Gebruik de grafieken.'], type: 'stappen', nodig: ['0', '13', '15', '16'],
    delen: [{letter: 'a', bij: 0, vraag: ['Hoe hoog stond het water om 12:00 uur?']}, {letter: 'b', bij: 1, vraag: ['Waar was het water om 13:00 uur het laagst?']},
            {letter: 'c', bij: 2, vraag: ['En om 15:00 uur?']}, {letter: 'd', bij: 3, vraag: ['Vanaf hoe laat was het water in Harlingen hoger?']}, {letter: 'e', bij: 4, vraag: ['Hoe groot was het verschil om 16:00 uur?']}],
    velden: [{tpl: 'Den Helder {} cm, Harlingen {} cm', ans: [150, 60]},
@@ -1095,19 +1096,19 @@ SECTIES.push(
    hint: ['12:00 uur is tijd = 0. 13:00 uur is tijd = 1.', 'Hoger: de lijn ligt boven de andere.', '16:00 uur is tijd = 4. Min min wordt plus.'],
    uitleg: ['a: Den Helder 150 cm, Harlingen 60 cm.', 'b: om 13:00 uur: 130 en 80 cm. Harlingen is het laagst.', 'c: om 15:00 uur: 20 en 60 cm. Den Helder is het laagst.',
             'd: om 14:00 uur zijn ze allebei 80 cm. Daarna is Harlingen hoger.', 'e: 20 − −40 = 20 + 40 = 60 cm.']},
-  {id: 'K11', nr: '11', deel: 'a–b', ctx: 'k11', dom: DK2, route: ['d', 'u'], vraag: ['Gebruik de grafiek van dag 1.'], type: 'stappen',
+  {id: 'K11', aflees: [[8,-3],[11,0],[14,0]], nr: '11', deel: 'a–b', ctx: 'k11', dom: DK2, route: ['d', 'u'], vraag: ['Gebruik de grafiek van dag 1.'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Hoeveel graden was het om 8 uur?']}, {letter: 'b', bij: 1, vraag: ['Hoeveel uur was het boven 0 °C?']}],
    velden: [{tpl: '{} °C', ans: [-3]}, {tpl: 'Van {} uur tot {} uur. Dat is {} uur.', ans: [11, 14, 3]}],
    hint: ['Boven 0 °C: de grafiek ligt boven de horizontale as.'], uitleg: ['a: om 8 uur is het −3 °C.', 'b: van 11 tot 14 uur. Dat is 3 uur.']},
   {id: 'K11c', nr: '11', deel: 'c', ctx: 'k11', dom: DK2, eind: TEKENT, route: ['d', 'u'], vraag: ['Teken de grafiek van dag 2 in hetzelfde assenstelsel.'].concat(TEKEN.slice(1)), type: 'grafiek', g: GK11, pts: rij(TD2), volgorde: 'x', min: 8, bron: [TD2],
    vast: [{pts: PD1, kleur: BLAUW, label: 'dag 1'}], hint: ['Het eerste punt is (8, −4).'], uitleg: ['De punten zijn (8, −4), (9, −3), (10, −2), (11, −1), (12, 1), (13, 3), (14, 0) en (15, −4).']},
-  {id: 'K11d', nr: '11', deel: 'd–e', ctx: 'k11g', dom: DK2, route: ['d', 'u'], vraag: ['Vergelijk de twee dagen.'], type: 'stappen',
+  {id: 'K11d', aflees: [[10,-2],[12,1],[14,0],[13,3],[13,2]], nr: '11', deel: 'd–e', ctx: 'k11g', dom: DK2, route: ['d', 'u'], vraag: ['Vergelijk de twee dagen.'], type: 'stappen',
    delen: [{letter: 'd', bij: 0, vraag: ['Op welke tijden was het op beide dagen even koud?']}, {letter: 'e', bij: 1, vraag: ['Hoeveel graden was het verschil om 13 uur?']}],
    velden: [{lab: 'Even koud', soort: 'keuze', opties: [KIES, 'om 10, 12 en 14 uur', 'om 9 en 13 uur', 'om 11 en 15 uur'], ans: 1}, {tpl: '{} − {} = {} graad', ans: [3, 2, 1]}],
    hint: ['Even koud: de lijnen raken of kruisen elkaar.', 'Lees om 13 uur beide grafieken af.'], uitleg: ['d: om 10, 12 en 14 uur.', 'e: dag 2: 3 °C, dag 1: 2 °C. Het verschil is 1 graad.']},
   {id: 'KO11', nr: 'O11', deel: 'a', ctx: 'kO11', dom: DK2, eind: TEKENT, route: ['o'], vraag: ['Teken de grafiek van 4 januari.'].concat(TEKEN.slice(1)), type: 'grafiek', g: GKO11, pts: rij(TOS2), volgorde: 'x', min: 7, bron: [TOS2],
    vast: [{pts: POS1, kleur: BLAUW, label: '3 jan'}], hint: ['Eén hokje opzij is 4 uur.', 'Het eerste punt is (0, −5).'], uitleg: ['De punten zijn (0, −5), (4, −7), (8, −7), (12, −1), (16, 2), (20, −1) en (24, −5).']},
-  {id: 'KO11b', nr: 'O11', deel: 'b–d', ctx: 'kO11g', dom: DK2, route: ['o'], vraag: ['Vergelijk de grafieken.'], type: 'stappen',
+  {id: 'KO11b', aflees: [[8,-7],[16,2],[4,-6],[4,-7]], nr: 'O11', deel: 'b–d', ctx: 'kO11g', dom: DK2, route: ['o'], vraag: ['Vergelijk de grafieken.'], type: 'stappen',
    delen: [{letter: 'b', bij: 0, vraag: ['Op welke twee tijden was het even koud?']}, {letter: 'c', bij: 1, vraag: ['Wat was de hoogste temperatuur op deze twee dagen?']}, {letter: 'd', bij: 2, vraag: ['Hoeveel graden was het verschil om 4 uur?']}],
    velden: [{tpl: 'Om {} uur en om {} uur', ans: [8, 16]}, {tpl: '{} °C', ans: [2]}, {tpl: '{} graad', ans: [1]}],
    hint: ['Zoek waar de lijnen elkaar raken.', 'Om 4 uur: −6 en −7. Hoeveel stappen zit daartussen?'],
@@ -1116,42 +1117,42 @@ SECTIES.push(
    hint: ['Eén hokje opzij is 1 uur. De getallen staan per 2 uur.', 'Het eerste punt is (−4, −3).'], uitleg: ['De punten zijn (−4, −3), (−2, 1), (0, 3), (2, 2), (4, 1) en (6, −2).']},
   {id: 'K12b', nr: '12', deel: 'a ❷', ctx: 'k12', dom: DK2, eind: TEKENT, vraag: ['Teken nu de grafiek van dag ❷.'].concat(TEKEN.slice(1)), type: 'grafiek', g: GK12, pts: rij(T12b), volgorde: 'x', min: 6, bron: [T12b],
    vast: [{pts: rij(T12a), kleur: BLAUW, label: '❶'}], hint: ['Het eerste punt is (−4, −2).'], uitleg: ['De punten zijn (−4, −2), (−2, 1), (0, 2), (2, 2), (4, 2) en (6, −1).']},
-  {id: 'K12c', nr: '12', deel: 'b–c', ctx: 'k12g', dom: DK2, vraag: ['Gebruik de grafieken.'], type: 'stappen',
+  {id: 'K12c', aflees: [[-2,1],[2,2]], nr: '12', deel: 'b–c', ctx: 'k12g', dom: DK2, vraag: ['Gebruik de grafieken.'], type: 'stappen',
    delen: [{letter: 'b', bij: 0, vraag: ['Hoe laat is Fleur elke dag begonnen met meten?']}, {letter: 'c', bij: 1, vraag: ['Bij welke t was de temperatuur op beide dagen even hoog?']}],
    velden: [{tpl: 'Om {}:00 uur', ans: [8]}, {tpl: 't = {} en t = {}', ans: [-2, 2]}],
    hint: ['Ze begon bij t = −4.', 'Zoek waar de lijnen elkaar raken.'], uitleg: ['b: t = −4 is 4 uur vóór 12:00 uur: 8:00 uur.', 'c: bij t = −2 (1 °C) en bij t = 2 (2 °C).']},
   {id: 'KU2', nr: 'U2', deel: 'a', ctx: 'kU2', dom: DK2, eind: TEKENT, route: ['u'], vraag: ['De grafiek van Utrecht is al getekend.', 'Teken de grafiek van Oslo.'].concat(TEKEN.slice(1)), type: 'grafiek', g: GKU2, pts: rij(TOSL), volgorde: 'x', min: 12, bron: [TOSL],
-   vast: [{pts: rij(TUT), kleur: BLAUW, label: 'Utrecht'}], hint: ['De stapgrootte op de verticale as is 2. Eén klein hokje is 1 graad.', 'Het eerste punt is (1, −4).'],
-   uitleg: ['De punten zijn (1, −4), (2, −3), (3, 0), (4, 5), (5, 14), (6, 18), (7, 20), (8, 19), (9, 12), (10, 6), (11, 1) en (12, −3).']},
-  {id: 'KU2b', nr: 'U2', deel: 'b–e', ctx: 'kU2g', dom: DK2, route: ['u'], vraag: ['Gebruik de grafieken.'], type: 'stappen',
-   delen: [{letter: 'b', bij: 0, vraag: ['In welke maand is het in beide steden het warmst?']}, {letter: 'c', bij: 1, vraag: ['Waar en wanneer is het het koudst?']},
-           {letter: 'd', bij: 2, vraag: ['Wanneer is het in Oslo warmer dan in Utrecht?']}, {letter: 'e', bij: 3, vraag: ['In welke maanden is het in Oslo 8 graden kouder dan in Utrecht?']}],
+   vast: [{pts: rij(TUT), kleur: BLAUW, label: 'Utrecht'}], hint: ['Eén hokje omhoog is 2 graden.', 'Het eerste punt is (1, −4).'],
+   uitleg: ['De punten zijn (1, −4), (2, −2), (3, 0), (4, 4), (5, 14), (6, 18), (7, 22), (8, 20), (9, 12), (10, 6), (11, 2) en (12, −2).']},
+  {id: 'KU2b', aflees: [[7,22],[1,-4],[1,4]], nr: 'U2', deel: 'b–e', ctx: 'kU2g', dom: DK2, route: ['u'], vraag: ['Gebruik de grafieken.'], type: 'stappen',
+   delen: [{letter: 'b', bij: 0, vraag: ['In welke maand is het in Oslo het warmst?']}, {letter: 'c', bij: 1, vraag: ['Waar en wanneer is het het koudst?']},
+           {letter: 'd', bij: 2, vraag: ['Wanneer is het in Oslo warmer dan in Utrecht?']}, {letter: 'e', bij: 3, vraag: ['In welke maand is het in Oslo 8 graden kouder dan in Utrecht?']}],
    velden: [{lab: 'Het warmst in', soort: 'keuze', opties: [KIES, 'juni', 'juli', 'september'], ans: 2},
             {lab: 'Het koudst', soort: 'keuze', opties: [KIES, 'in Oslo in januari', 'in Oslo in december', 'in Utrecht in januari'], ans: 1},
             {lab: 'Oslo is warmer', soort: 'keuze', opties: [KIES, 'van mei tot augustus', 'van april tot juli', 'van juni tot september'], ans: 1},
-            {lab: '8 graden kouder in', soort: 'keuze', opties: [KIES, 'januari en december', 'februari en november', 'maart en oktober'], ans: 1}],
+            {lab: '8 graden kouder in', soort: 'keuze', opties: [KIES, 'januari', 'februari', 'december'], ans: 1}],
    hint: ['Maand 7 is juli.', 'Warmer: de lijn van Oslo ligt boven die van Utrecht.', 'Reken per maand het verschil uit.'],
-   uitleg: ['b: in juli: Utrecht 19 °C en Oslo 20 °C.', 'c: in Oslo in januari: −4 °C.', 'd: van mei tot augustus ligt de lijn van Oslo hoger.', 'e: januari: 4 − −4 = 8. December: 5 − −3 = 8.']}
+   uitleg: ['b: in juli: Oslo 22 °C.', 'c: in Oslo in januari: −4 °C.', 'd: van mei tot augustus ligt de lijn van Oslo hoger.', 'e: januari: 4 − −4 = 8 graden.']}
  ]}
 );
 
 /* ---------- § 2.3 Grafiek bij formule ---------- */
 // routes uit het boek: ondersteunend 13-14-15-O16-17-O18, doorlopend 13-…-18, uitdagend 13-14-16-17-18-U3-U4
-const fK13 = m => m * .2 + 8, fK14 = a => a * 30, fK15 = u => u * 7 + 5, fK16 = d => d * 12.5 + 20, fKO16 = m => m * 30 + 150, fK17 = v => v * .25 + 20, fK18 = h => (h + .25) * 2, fKO18 = b => (b + 5) * 2, fKU3 = t => t * .02 + 40, fKU4 = a => (a - 2000) * 4;
+const fK13 = m => m * .2 + 8, fK14 = a => a * 30, fK15 = u => u * 5 + 10, fK16 = d => d * 12.5 + 20, fKO16 = m => m * 30 + 150, fK17 = v => v * .25 + 20, fK18 = h => (h + .5) * 2, fKO18 = b => (b + 10) * 2, fKU3 = t => t * .02 + 40, fKU4 = a => (a - 2000) * 4;
 const GK13 = G({x: [0, 42], y: [7, 17.5], xs: 5, ys: 1, xmax: 40, ymax: 17, lx: 'extra minuten', ly: "maandkosten in euro's"});
 const GK14 = G({x: [0, 52], y: [0, 1600], xs: 10, ys: 300, gridX: 5, gridY: 150, snapX: 5, snapY: 150, xmax: 50, ymax: 1500, lx: 'aantal m²', ly: "prijs in euro's"});
-const GK15 = G({x: [0, 8.6], y: [0, 72], xs: 1, ys: 10, gridY: 5, snapX: 1, snapY: 1, xmax: 8, ymax: 70, lx: 'aantal uren', ly: "verdiensten in euro's"});
+const GK15 = G({x: [0, 8.6], y: [0, 56], xs: 1, ys: 10, rooster: 5, snapX: 1, snapY: 5, xmax: 8, ymax: 50, lx: 'aantal uren', ly: "verdiensten in euro's"});
 const GK16 = G({x: [0, 10.6], y: [20, 152], startY: 20, xs: 1, ys: 25, snapX: 1, snapY: 5, xmax: 10, ymax: 145, lx: 'aantal dagdelen', ly: "kosten in euro's"});
 const GKO16 = G({x: [0, 8.6], y: [150, 400], xs: 1, ys: 30, snapX: 1, snapY: 30, xmax: 8, ymax: 390, lx: 'aantal maanden', ly: "bedrag in euro's"});
-const GK17 = G({x: [0, 106], y: [20, 46.5], xs: 10, ys: 2, gridY: 1, snapX: 10, snapY: .5, xmax: 100, ymax: 46, lx: 'verbruik in kWh', ly: "bedrag in euro's"});
-const GK18 = G({x: [0, 3.2], y: [0, 7.3], xs: .5, ys: 1, gridY: .5, snapX: .5, snapY: .5, xmax: 3, ymax: 7, lx: 'raamhoogte in m', ly: 'stof in m²'});
-const GKO18 = G({x: [0, 53], y: [0, 125], xs: 10, ys: 20, gridY: 10, snapX: 10, snapY: 10, xmax: 50, ymax: 120, lx: 'breedte in cm', ly: 'oppervlakte in cm²'});
+const GK17 = G({x: [0, 106], y: [20, 46], xs: 20, ys: 5, rooster: 5, snapX: 20, snapY: 5, xmax: 100, ymax: 45, lx: 'verbruik in kWh', ly: "bedrag in euro's"});
+const GK18 = G({x: [0, 3.2], y: [0, 7.5], xs: .5, ys: 1, rooster: 1, snapX: .5, snapY: 1, xmax: 3, ymax: 7, lx: 'raamhoogte in m', ly: 'stof in m²'});
+const GKO18 = G({x: [0, 53], y: [0, 130], xs: 10, ys: 20, rooster: 20, snapX: 10, snapY: 20, xmax: 50, ymax: 120, lx: 'breedte in cm', ly: 'oppervlakte in cm²'});
 const GKU3 = G({x: [0, 520], y: [40, 51], xs: 100, ys: 2, gridY: 1, snapX: 50, snapY: 1, xmax: 500, ymax: 50, lx: 'tijd in seconden', ly: 'afstand in meters'});
 const GKU4 = G({x: [0, 4300], y: [-8000, 8800], xs: 1000, gridX: 500, ys: 2000, snapX: 500, snapY: 1000, xmax: 4000, ymax: 8000, lx: 'aantal kaartjes', ly: "winst in euro's"});
 const tab = (kop, xs, f) => ({kop, xs, ans: xs.map(x => Math.round(f(x) * 1000) / 1000)});
 const T14k = tab(['aantal m²', "prijs in euro's"], [0, 10, 20, 30, 40, 50], fK14), T15 = tab(['aantal uren', "verdiensten in euro's"], [0, 2, 4, 6, 8], fK15),
       T16 = tab(['aantal dagdelen', "kosten in euro's"], [0, 2, 4, 6, 8, 10], fK16), TO16 = tab(['aantal maanden', "bedrag in euro's"], [0, 2, 4, 6, 8], fKO16),
-      T17 = tab(['verbruik in kWh', "bedrag in euro's"], [0, 10, 20, 40, 60, 100], fK17), T18 = tab(['raamhoogte in m', 'stof in m²'], [.5, 1, 1.5, 2, 2.5, 3], fK18),
+      T17 = tab(['verbruik in kWh', "bedrag in euro's"], [0, 20, 40, 60, 80, 100], fK17), T18 = tab(['raamhoogte in m', 'stof in m²'], [.5, 1, 1.5, 2, 2.5, 3], fK18),
       TO18 = tab(['breedte in cm', 'oppervlakte in cm²'], [10, 20, 30, 40, 50], fKO18), TU3 = tab(['tijd in seconden', 'afstand in meters'], [0, 100, 200, 300, 400, 500], fKU3),
       TU4 = tab(['aantal kaartjes', "winst in euro's"], [0, 1000, 2000, 3000, 4000], fKU4);
 const kaartF = (f) => formuleKaart('Formule', [f]);
@@ -1160,15 +1161,15 @@ Object.assign(CTX, {
   k13: {intro: ['Kim heeft een belbundel.', 'Belt ze meer dan de bundel, dan betaalt ze € 0,20 per extra minuut.', 'Haar maandkosten berekent ze met de formule:', 'F:extra minuten × 0,20 + 8 = maandkosten', 'De grafiek hoort bij de formule.'], graf: () => maakGrafiek(GK13, {lijnen: [{f: fK13, kleur: ROZE}]})},
   k14: {intro: ['Een winkel verkoopt laminaat.', 'De prijs bereken je met de formule:', 'F:aantal m² × 30 = prijs'], links: () => kaartF('aantal m² × 30 = prijs')},
   k14g:{intro: ['De formule is:', 'F:aantal m² × 30 = prijs'], graf: () => maakGrafiek(GK14, {lijnen: [{f: fK14, kleur: ROZE}]})},
-  k15: {intro: ['Lotte plukt aardbeien.', 'Haar verdiensten berekent ze met de formule:', 'F:aantal uren × 7 + 5 = verdiensten'], links: () => kaartF('aantal uren × 7 + 5 = verdiensten')},
-  k15g:{intro: ['De formule is:', 'F:aantal uren × 7 + 5 = verdiensten'], graf: () => maakGrafiek(GK15, {lijnen: [{f: fK15, kleur: ROZE}]})},
+  k15: {intro: ['Lotte plukt aardbeien.', 'Haar verdiensten berekent ze met de formule:', 'F:aantal uren × 5 + 10 = verdiensten'], links: () => kaartF('aantal uren × 5 + 10 = verdiensten')},
+  k15g:{intro: ['De formule is:', 'F:aantal uren × 5 + 10 = verdiensten'], graf: () => maakGrafiek(GK15, {lijnen: [{f: fK15, kleur: ROZE}]})},
   k16: {intro: ['Joris huurt een aanhanger.', 'De kosten berekent hij met de formule:', 'F:aantal dagdelen × 12,50 + 20 = kosten'], links: () => kaartF('aantal dagdelen × 12,50 + 20 = kosten')},
   k16g:{intro: ['De formule is:', 'F:aantal dagdelen × 12,50 + 20 = kosten'], graf: () => maakGrafiek(GK16, {lijnen: [{f: fK16, kleur: ROZE}]})},
   kO16:{intro: ['Sara heeft € 150 op haar spaarrekening.', 'Elke maand spaart ze € 30.', 'Daarbij hoort de formule:', 'F:aantal maanden × 30 + 150 = bedrag'], links: () => kaartF('aantal maanden × 30 + 150 = bedrag')},
   kO16g:{intro: ['De formule is:', 'F:aantal maanden × 30 + 150 = bedrag'], graf: () => maakGrafiek(GKO16, {lijnen: [{f: fKO16, kleur: ROZE}]})},
   k17: {intro: ['Een energiebedrijf rekent met de formule:', 'F:verbruik × 0,25 + 20 = bedrag', 'verbruik is in kWh. bedrag is in euro\'s.'], links: () => kaartF('verbruik × 0,25 + 20 = bedrag')},
-  k18: {intro: ['Je maakt een gordijn voor een raam.', 'De stof moet hoger zijn dan het raam.', 'Hoeveel stof je nodig hebt, bereken je met de formule:', 'F:(raamhoogte + 0,25) × 2 = stof', 'raamhoogte is in meters. stof is in m².'], links: () => kaartF('(raamhoogte + 0,25) × 2 = stof')},
-  kO18:{intro: ['Gegeven is de formule:', 'F:(breedte + 5) × 2 = oppervlakte'], links: () => kaartF('(breedte + 5) × 2 = oppervlakte')},
+  k18: {intro: ['Je maakt een gordijn voor een raam.', 'De stof moet hoger zijn dan het raam.', 'Hoeveel stof je nodig hebt, bereken je met de formule:', 'F:(raamhoogte + 0,5) × 2 = stof', 'raamhoogte is in meters. stof is in m².'], links: () => kaartF('(raamhoogte + 0,5) × 2 = stof')},
+  kO18:{intro: ['Gegeven is de formule:', 'F:(breedte + 10) × 2 = oppervlakte'], links: () => kaartF('(breedte + 10) × 2 = oppervlakte')},
   kU3: {intro: ['Een slak kruipt over een tuinpad.', 'Hij begint 40 meter van de deur.', 'Er hoort een formule bij:', 'F:tijd × 0,02 + 40 = afstand'], links: () => kaartF('tijd × 0,02 + 40 = afstand')},
   kU4: {intro: ['Een festival verkoopt kaartjes.', 'De winst in euro\'s bereken je met de formule:', 'F:(aantal kaartjes − 2000) × 4 = winst'], links: () => kaartF('(aantal kaartjes − 2000) × 4 = winst')}
 });
@@ -1176,7 +1177,7 @@ SECTIES.push(
  {id: 'k3', titel: '§ 2.3 Grafiek bij formule', niveau: ['k'], items: [
   {id: 'uk3', theorie: true, titel: 'Uitleg: een grafiek bij een formule', ctx: 'uitleg', anim: {soort: 'h2', vb: 'k3'},
    controle: {vraag: 'Wat doe je eerst als je een grafiek bij een formule wilt tekenen?', opties: ['Een tabel maken', 'Een lijn trekken', 'Punten kleuren'], ans: 0, terug: 1}},
-  {id: 'K13', nr: '13', deel: '', ctx: 'k13', dom: DK3, eind: 'WI/K/4.5 · rekenen met woordformules', vraag: ['Reken met de formule en kijk naar de grafiek.'], type: 'stappen', nodig: ['15', '35', '0,20', '8'],
+  {id: 'K13', aflees: [[15,11],[35,15]], nr: '13', deel: '', ctx: 'k13', dom: DK3, eind: 'WI/K/4.5 · rekenen met woordformules', vraag: ['Reken met de formule en kijk naar de grafiek.'], type: 'stappen', nodig: ['15', '35', '0,20', '8'],
    delen: [{letter: 'a', bij: 0, vraag: ['In maart belt Kim 15 extra minuten.', 'Bereken haar maandkosten.']}, {letter: 'b', bij: 1, vraag: ['Lees de maandkosten bij 15 minuten af.', 'Krijg je hetzelfde antwoord?']},
            {letter: 'c', bij: 3, vraag: ['Bereken de maandkosten bij 35 extra minuten.']}, {letter: 'd', bij: 4, vraag: ['Klopt je antwoord van c met de grafiek?']}],
    velden: [{tpl: '15 × 0,20 + 8 = {} euro', ans: [11]}, {tpl: 'Aflezen: {} euro', ans: [11]}, {lab: 'Hetzelfde?', soort: 'keuze', opties: [KIES, 'ja', 'nee'], ans: 1},
@@ -1192,23 +1193,23 @@ SECTIES.push(
    uitleg: ['b: de laagste prijs is 0 euro.', 'c: de hoogste prijs is 1500 euro.', 'd: met stapgrootte 300 heb je 0, 300, 600, … 1500. Dat past goed.']},
   {id: 'K14e', nr: '14', deel: 'e', ctx: 'k14', dom: DK3, eind: TEKENT, vraag: TEKENF, type: 'grafiek', g: GK14, f: fK14, min: 3, bron: ['K14a'],
    hint: ['Gebruik de punten uit je tabel, bijvoorbeeld (10, 300).'], uitleg: ['Punt (0, 0)', 'Punt (20, 600)', 'Punt (50, 1500)']},
-  {id: 'K14f', nr: '14', deel: 'f', ctx: 'k14g', dom: DK3, vraag: ['Lees af: hoeveel m² hoort bij € 750?'], type: 'stappen', velden: [{tpl: '{} m²', ans: [25]}],
+  {id: 'K14f', aflees: [[25,750]], nr: '14', deel: 'f', ctx: 'k14g', dom: DK3, vraag: ['Lees af: hoeveel m² hoort bij € 750?'], type: 'stappen', velden: [{tpl: '{} m²', ans: [25]}],
    hint: ['Zoek 750 op de verticale as. Dat is tussen 600 en 900.'], uitleg: ['Bij € 750 hoort 25 m².', 'Controle: 25 × 30 = 750.']},
   {id: 'K15a', nr: '15', deel: 'a–b', ctx: 'k15', dom: DK3, route: ['o', 'd'], vraag: ['Gebruik de formule.'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Vul de tabel in.']}, {letter: 'b', bij: 4, vraag: ['Kies een handige stapgrootte voor de verticale as.']}],
-   velden: [{tpl: '2 × 7 + 5 = {}', ans: [19]}, {tpl: '4 × 7 + 5 = {}', ans: [33]}, {tpl: '6 × 7 + 5 = {}', ans: [47]}, {tpl: '8 × 7 + 5 = {}', ans: [61]},
+   velden: [{tpl: '2 × 5 + 10 = {}', ans: [20]}, {tpl: '4 × 5 + 10 = {}', ans: [30]}, {tpl: '6 × 5 + 10 = {}', ans: [40]}, {tpl: '8 × 5 + 10 = {}', ans: [50]},
             {lab: 'Stapgrootte:', soort: 'keuze', opties: [KIES, '1 euro', '10 euro', '100 euro'], ans: 2}],
-   hint: ['Eerst keer, dan plus.', 'De bedragen gaan van 5 tot 61 euro.'], uitleg: ['a: 19, 33, 47 en 61 euro.', 'b: met stapgrootte 10 ga je 0, 10, 20, … 70.']},
+   hint: ['Eerst keer, dan plus.', 'De bedragen gaan van 10 tot 50 euro.'], uitleg: ['a: 20, 30, 40 en 50 euro.', 'b: met stapgrootte 10 ga je 0, 10, 20, … 50.']},
   {id: 'K15c', nr: '15', deel: 'c', ctx: 'k15', dom: DK3, eind: TEKENT, route: ['o', 'd'], vraag: TEKENF, type: 'grafiek', g: GK15, f: fK15, min: 3, bron: [T15],
-   hint: ['Eén klein hokje omhoog is 1 euro. De lijnen staan per 5 euro.', 'Gebruik (0, 5) en (2, 19).'], uitleg: ['Punt (0, 5)', 'Punt (4, 33)', 'Punt (8, 61)']},
-  {id: 'K15d', nr: '15', deel: 'd', ctx: 'k15g', dom: DK3, eind: CONTROLE, route: ['o', 'd'], vraag: ['Lotte krijgt € 40.', 'Hoeveel uur heeft ze gewerkt?', 'Controleer je antwoord met de formule.'], type: 'stappen',
-   velden: [{tpl: '{} uur', ans: [5]}, {tpl: '{} × 7 + 5 = {}', ans: [5, 40]}],
-   hint: ['Zoek 40 op de verticale as.'], uitleg: ['Bij € 40 hoort 5 uur.', '5 × 7 + 5 = 40. Het klopt.']},
+   hint: ['Eén hokje omhoog is 5 euro.', 'Gebruik (0, 10) en (2, 20).'], uitleg: ['Punt (0, 10)', 'Punt (4, 30)', 'Punt (8, 50)']},
+  {id: 'K15d', aflees: [[5,35]], nr: '15', deel: 'd', ctx: 'k15g', dom: DK3, eind: CONTROLE, route: ['o', 'd'], vraag: ['Lotte krijgt € 35.', 'Hoeveel uur heeft ze gewerkt?', 'Controleer je antwoord met de formule.'], type: 'stappen',
+   velden: [{tpl: '{} uur', ans: [5]}, {tpl: '{} × 5 + 10 = {}', ans: [5, 35]}],
+   hint: ['Zoek 35 op de verticale as.'], uitleg: ['Bij € 35 hoort 5 uur.', '5 × 5 + 10 = 35. Het klopt.']},
   {id: 'K16a', nr: '16', deel: 'a', ctx: 'k16', dom: DK3, eind: TABELF, route: ['d', 'u'], vraag: ['Vul de tabel in bij de formule.'], type: 'tabel', kop: T16.kop, xs: T16.xs, ans: T16.ans,
    hint: ['2 × 12,50 + 20 = 25 + 20'], uitleg: ['0 dagdelen: 20 euro', '2 × 12,50 + 20 = 45', 'Zo verder: 70, 95, 120, 145.']},
   {id: 'K16b', nr: '16', deel: 'b', ctx: 'k16', dom: DK3, eind: TEKENT, route: ['d', 'u'], vraag: TEKENF, type: 'grafiek', g: GK16, f: fK16, min: 3, bron: ['K16a'],
    hint: ['De verticale as begint bij 20. Elk hokje is 25 euro.'], uitleg: ['Punt (0, 20)', 'Punt (4, 70)', 'Punt (10, 145)']},
-  {id: 'K16c', nr: '16', deel: 'c', ctx: 'k16g', dom: DK3, eind: CONTROLE, route: ['d', 'u'], vraag: ['Joris krijgt een rekening van € 82,50.', 'Hoeveel dagdelen heeft hij de aanhanger gehuurd?'], type: 'stappen',
+  {id: 'K16c', aflees: [[5,82.5]], nr: '16', deel: 'c', ctx: 'k16g', dom: DK3, eind: CONTROLE, route: ['d', 'u'], vraag: ['Joris krijgt een rekening van € 82,50.', 'Hoeveel dagdelen heeft hij de aanhanger gehuurd?'], type: 'stappen',
    velden: [{tpl: '{} dagdelen', ans: [5]}, {tpl: '{} × 12,50 + 20 = {}', ans: [5, 82.5]}],
    hint: ['82,50 ligt tussen 70 en 95.', 'Controleer met de formule.'], uitleg: ['Bij € 82,50 hoort 5 dagdelen.', '5 × 12,50 + 20 = 82,50. Het klopt.']},
   {id: 'KO16a', nr: 'O16', deel: 'a', ctx: 'kO16', dom: DK3, eind: TABELF, route: ['o'], vraag: ['Vul de tabel in bij de formule.'], type: 'tabel', kop: TO16.kop, xs: TO16.xs, ans: TO16.ans, gegeven: [0],
@@ -1219,25 +1220,25 @@ SECTIES.push(
    hint: ['Het laagste bedrag is 150 euro.', 'Elke maand komt er 30 euro bij.'], uitleg: ['b: onder 150 euro staat niets. Zo blijft het assenstelsel niet half leeg.', 'c: met stapgrootte 30 past alles mooi.']},
   {id: 'KO16d', nr: 'O16', deel: 'd', ctx: 'kO16', dom: DK3, eind: TEKENT, route: ['o'], vraag: TEKENF, type: 'grafiek', g: GKO16, f: fKO16, min: 3, bron: ['KO16a'],
    hint: ['De as begint bij 150. Elk hokje is 30 euro.'], uitleg: ['Punt (0, 150)', 'Punt (4, 270)', 'Punt (8, 390)']},
-  {id: 'KO16e', nr: 'O16', deel: 'e', ctx: 'kO16g', dom: DK3, eind: CONTROLE, route: ['o'], vraag: ['Sara spaart voor een fiets van € 360.', 'Na hoeveel maanden heeft ze genoeg gespaard?'], type: 'stappen',
+  {id: 'KO16e', aflees: [[7,360]], nr: 'O16', deel: 'e', ctx: 'kO16g', dom: DK3, eind: CONTROLE, route: ['o'], vraag: ['Sara spaart voor een fiets van € 360.', 'Na hoeveel maanden heeft ze genoeg gespaard?'], type: 'stappen',
    velden: [{tpl: '{} maanden', ans: [7]}, {tpl: '{} × 30 + 150 = {}', ans: [7, 360]}],
    hint: ['Zoek 360 op de verticale as.'], uitleg: ['Bij € 360 hoort 7 maanden.', '7 × 30 + 150 = 360. Het klopt.']},
   {id: 'K17a', nr: '17', deel: 'a', ctx: 'k17', dom: DK3, eind: TABELF, vraag: ['Vul de tabel in bij de formule.'], type: 'tabel', kop: T17.kop, xs: T17.xs, ans: T17.ans,
-   hint: ['10 × 0,25 = 2,5', 'Daarna plus 20.'], uitleg: ['0: 20 euro', '10 × 0,25 + 20 = 22,5', 'Zo verder: 25, 30, 35, 45.']},
+   hint: ['20 × 0,25 = 5', 'Daarna plus 20.'], uitleg: ['0: 20 euro', '20 × 0,25 + 20 = 25', 'Zo verder: 30, 35, 40, 45.']},
   {id: 'K17b', nr: '17', deel: 'b', ctx: 'k17', dom: DK3, eind: ASSEN, vraag: ['Je tekent een assenstelsel.', 'Waarom gebruik je op de verticale as een zaagtand?'], type: 'stappen',
    velden: [{lab: 'Waarom?', soort: 'keuze', opties: ZAAG, ans: 1}], hint: ['Het laagste bedrag is 20 euro.'], uitleg: ['Onder 20 euro staat niets. Met een zaagtand begin je bij 20.']},
   {id: 'K17c', nr: '17', deel: 'c', ctx: 'k17', dom: DK3, eind: TEKENT, vraag: TEKENF, type: 'grafiek', g: GK17, f: fK17, min: 3, bron: ['K17a'],
-   hint: ['De as begint bij 20. Een klein hokje is 1 euro.', 'Gebruik (0, 20) en (40, 30).'], uitleg: ['Punt (0, 20)', 'Punt (40, 30)', 'Punt (100, 45)']},
+   hint: ['De as begint bij 20. Eén hokje omhoog is 5 euro.', 'Gebruik (0, 20) en (40, 30).'], uitleg: ['Punt (0, 20)', 'Punt (40, 30)', 'Punt (100, 45)']},
   {id: 'K18a', nr: '18', deel: 'a', ctx: 'k18', dom: DK3, eind: TABELF, route: ['d', 'u'], vraag: ['Vul de tabel in bij de formule.'], type: 'tabel', kop: T18.kop, xs: T18.xs, ans: T18.ans,
-   hint: ['Eerst wat tussen haakjes staat: 0,5 + 0,25 = 0,75.', 'Dan keer 2.'], uitleg: ['(0,5 + 0,25) × 2 = 1,5', '(1 + 0,25) × 2 = 2,5', 'Zo verder: 3,5; 4,5; 5,5; 6,5.']},
+   hint: ['Eerst wat tussen haakjes staat: 0,5 + 0,5 = 1.', 'Dan keer 2.'], uitleg: ['(0,5 + 0,5) × 2 = 2', '(1 + 0,5) × 2 = 3', 'Zo verder: 4, 5, 6, 7.']},
   {id: 'K18b', nr: '18', deel: 'b', ctx: 'k18', dom: DK3, eind: TEKENT, route: ['d', 'u'], vraag: TEKENF, type: 'grafiek', g: GK18, f: fK18, min: 3, bron: ['K18a'],
-   hint: ['Op de horizontale as is elk hokje 0,5 m.'], uitleg: ['Punt (0,5; 1,5)', 'Punt (2; 4,5)', 'Punt (3; 6,5)']},
+   hint: ['Op de horizontale as is elk hokje 0,5 m.'], uitleg: ['Punt (0,5; 2)', 'Punt (2; 5)', 'Punt (3; 7)']},
   {id: 'KO18', nr: 'O18', deel: 'a–b', ctx: 'kO18', dom: DK3, route: ['o'], vraag: ['Reken met de formule.'], type: 'stappen',
-   delen: [{letter: 'a', bij: 0, vraag: ['Laat zien dat bij breedte 10 cm de oppervlakte 30 cm² is.']}, {letter: 'b', bij: 1, vraag: ['Vul de tabel in.']}],
-   velden: [{tpl: '( {} + 5 ) × 2 = {}', ans: [10, 30]}, {tpl: '(20 + 5) × 2 = {}', ans: [50]}, {tpl: '(30 + 5) × 2 = {}', ans: [70]}, {tpl: '(40 + 5) × 2 = {}', ans: [90]}, {tpl: '(50 + 5) × 2 = {}', ans: [110]}],
-   hint: ['Eerst wat tussen haakjes staat.', 'Dan keer 2.'], uitleg: ['a: (10 + 5) × 2 = 15 × 2 = 30', 'b: 50, 70, 90 en 110.']},
+   delen: [{letter: 'a', bij: 0, vraag: ['Laat zien dat bij breedte 10 cm de oppervlakte 40 cm² is.']}, {letter: 'b', bij: 1, vraag: ['Vul de tabel in.']}],
+   velden: [{tpl: '( {} + 10 ) × 2 = {}', ans: [10, 40]}, {tpl: '(20 + 10) × 2 = {}', ans: [60]}, {tpl: '(30 + 10) × 2 = {}', ans: [80]}, {tpl: '(40 + 10) × 2 = {}', ans: [100]}, {tpl: '(50 + 10) × 2 = {}', ans: [120]}],
+   hint: ['Eerst wat tussen haakjes staat.', 'Dan keer 2.'], uitleg: ['a: (10 + 10) × 2 = 20 × 2 = 40', 'b: 60, 80, 100 en 120.']},
   {id: 'KO18c', nr: 'O18', deel: 'c', ctx: 'kO18', dom: DK3, eind: TEKENT, route: ['o'], vraag: TEKENF, type: 'grafiek', g: GKO18, f: fKO18, min: 3, bron: [TO18],
-   hint: ['Gebruik (10, 30) en (20, 50).'], uitleg: ['Punt (10, 30)', 'Punt (30, 70)', 'Punt (50, 110)']},
+   hint: ['Gebruik (10, 40) en (20, 60).'], uitleg: ['Punt (10, 40)', 'Punt (30, 80)', 'Punt (50, 120)']},
   {id: 'KU3a', nr: 'U3', deel: 'a', ctx: 'kU3', dom: DK3, eind: TABELF, route: ['u'], vraag: ['Maak een tabel bij de formule.'], type: 'tabel', kop: TU3.kop, xs: TU3.xs, ans: TU3.ans,
    hint: ['100 × 0,02 = 2'], uitleg: ['0: 40 meter', '100 × 0,02 + 40 = 42', 'Zo verder: 44, 46, 48, 50.']},
   {id: 'KU3b', nr: 'U3', deel: 'b', ctx: 'kU3', dom: DK3, eind: TEKENT, route: ['u'], vraag: TEKENF, type: 'grafiek', g: GKU3, f: fKU3, min: 3, bron: ['KU3a'],
@@ -1251,29 +1252,29 @@ SECTIES.push(
 
 /* ---------- § 2.4 Werken met formules ---------- */
 // routes uit het boek: ondersteunend 19-20-21-O22-23-24-O25, doorlopend 19-…-25, uitdagend 19-20-22-23-24-25-U5
-const fK19 = t => t * 15 + 30, fK22 = t => 8 - 3 * t, fKO22 = z => 3 * z - 5, fK25 = a => 2.5 * (a - 6), fKO25 = a => 3 * (a - 5), fKU5A = m => .5 * (m - 5), fKU5B = m => 3 * m + 2;
+const fK19 = t => t * 15 + 30, fK22 = t => 8 - 2 * t, fKO22 = z => 2 * z - 4, fK25 = a => 2.5 * (a - 6), fKO25 = a => 3 * (a - 5), fKU5A = m => .5 * (m - 5), fKU5B = m => 2 * m + 2;
 const T19 = tab(['tijd in minuten', 'aantal liters'], [0, 1, 2, 3, 4, 5], fK19), T20 = tab(['tijd in minuten', 'aantal liters'], [-2, -1, 0, 1, 2, 3], fK19);
 const T22 = tab(['t', 'w'], [-3, -2, -1, 0, 1, 2, 3, 4], fK22), TO22 = tab(['z', 'p'], [-3, -2, -1, 0, 1, 2, 3], fKO22);
 const T25 = tab(['a', "w in euro's"], [0, 2, 4, 6, 8, 10], fK25), TO25 = tab(['a', "w in euro's"], [0, 2, 4, 6, 8, 10, 12], fKO25);
 const TU5A = tab(['m', 'p'], [-2, -1, 0, 1, 2, 3], fKU5A), TU5B = tab(['m', 'p'], [-2, -1, 0, 1, 2, 3], fKU5B);
-const GK20 = G({x: [-2.6, 8.6], y: [0, 165], xs: 1, ys: 20, snapX: 1, snapY: 15, xmax: 8, ymax: 160, labTekstX: v => v < -2 || v > 8 ? null : neg(v), lx: 'tijd in minuten', ly: 'aantal liters'});
-const GK22 = G({x: [-3.6, 4.6], y: [-5, 18.5], xs: 1, ys: 2, gridY: 1, snapX: 1, snapY: 1, xmax: 4, ymax: 18, labTekstX: v => v < -3 || v > 4 ? null : neg(v), lx: 't', ly: 'w'});
-const GKO22 = G({x: [-3.6, 3.6], y: [-16, 6.5], xs: 1, ys: 2, gridY: 1, snapX: 1, snapY: 1, xmax: 3, ymax: 6, labTekstX: v => Math.abs(v) > 3 ? null : neg(v), lx: 'z', ly: 'p'});
-const GK25 = G({x: [0, 10.6], y: [-16, 12.5], xs: 1, ys: 2, gridY: 1, snapX: 1, snapY: 1, xmax: 10, ymax: 12, lx: 'a', ly: "w in euro's"});
-const GKO25 = G({x: [0, 12.6], y: [-16, 22.5], xs: 1, ys: 2, gridY: 1, snapX: 1, snapY: 1, xmax: 12, ymax: 22, lx: 'a', ly: "w in euro's"});
-const GKU5 = G({x: [-2.6, 3.6], y: [-5, 12.5], xs: 1, ys: 2, gridY: 1, snapX: 1, snapY: 1, xmax: 3, ymax: 12, labTekstX: v => v < -2 || v > 3 ? null : neg(v), lx: 'm', ly: 'p'});
+const GK20 = G({x: [-2.6, 8.6], y: [0, 165], xs: 1, ys: 30, rooster: 15, snapX: 1, snapY: 15, xmax: 8, ymax: 150, labTekstX: v => v < -2 || v > 8 ? null : neg(v), lx: 'tijd in minuten', ly: 'aantal liters'});
+const GK22 = G({x: [-3.6, 4.6], y: [-2, 16.5], xs: 1, ys: 2, rooster: 2, snapX: 1, snapY: 2, xmax: 4, ymax: 16, labTekstX: v => v < -3 || v > 4 ? null : neg(v), lx: 't', ly: 'w'});
+const GKO22 = G({x: [-3.6, 3.6], y: [-12, 4.5], xs: 1, ys: 2, rooster: 2, snapX: 1, snapY: 2, xmax: 3, ymax: 4, labTekstX: v => Math.abs(v) > 3 ? null : neg(v), lx: 'z', ly: 'p'});
+const GK25 = G({x: [0, 10.6], y: [-15, 12], xs: 2, ys: 5, rooster: 5, snapX: 2, snapY: 5, xmax: 10, ymax: 10, lx: 'a', ly: "w in euro's"});
+const GKO25 = G({x: [0, 12.6], y: [-15, 22], xs: 1, ys: 6, startY: -15, rooster: 3, snapX: 1, snapY: 3, xmax: 12, ymax: 21, lx: 'a', ly: "w in euro's"});
+const GKU5 = G({x: [-2.6, 3.6], y: [-4, 9], xs: 1, ys: 2, rooster: 2, snapX: 1, snapY: 2, xmax: 3, ymax: 8, labTekstX: v => v < -2 || v > 3 ? null : neg(v), lx: 'm', ly: 'p'});
 Object.assign(CTX, {
   k19: {intro: ['Fatima vult een opblaasbad met water.', 'Om 14:00 uur zit er al 30 liter in.', 'Elke minuut komt er 15 liter bij.', 'De formule is:', 'F:tijd × 15 + 30 = aantal liters', 'tijd = 0 is 14:00 uur.'], links: () => kaartF('tijd × 15 + 30 = aantal liters')},
   k20: {intro: ['Je kunt de formule ook gebruiken vóór 14:00 uur.', 'tijd = −1 betekent: 1 minuut vóór 14:00 uur.'], links: () => kaartF('tijd × 15 + 30 = aantal liters')},
   k20g:{intro: ['De grafiek hoort bij het opblaasbad.', 'tijd = 0 is 14:00 uur.'], graf: () => maakGrafiek(GK20, {lijnen: [{f: fK19, kleur: ROZE}]})},
   k21: {intro: ['Je hebt de formule:', 'F:−5 × h + 12 = p', 'Vul h = −3 in en bereken p.'], links: () => kaartF('−5 × h + 12 = p')},
-  k22: {intro: ['Daan rekent met de formule:', 'F:8 − 3 × t = w'], links: () => kaartF('8 − 3 × t = w')},
-  kO22:{intro: ['Nina maakt een tabel en een grafiek bij de formule:', 'F:3 × z − 5 = p'], links: () => kaartF('3 × z − 5 = p')},
+  k22: {intro: ['Daan rekent met de formule:', 'F:8 − 2 × t = w'], links: () => kaartF('8 − 2 × t = w')},
+  kO22:{intro: ['Nina maakt een tabel en een grafiek bij de formule:', 'F:2 × z − 4 = p'], links: () => kaartF('2 × z − 4 = p')},
   k23: {intro: ['Schrijf de formule korter.', 'Laat het × weg tussen een getal en een letter of een haakje.'], links: () => formuleLijst('Voorbeeld', [['', '6 × k + 3 = h  wordt  6k + 3 = h'], ['', '9 × (s − 1) = t  wordt  9(s − 1) = t']])},
   k24: {intro: ['Op elk kladblaadje vul je een getal in een formule in.', 'Vul in elk vakje een getal in.'], links: () => formuleLijst('Kladblaadjes', [['a', 'Vul b = 6 in de formule 4b − 7 = d in.'], ['b', 'Vul k = −2 in de formule 3(k − 6) = n in.'], ['c', 'Vul p = −4 in de formule 15 − 5p = s in.']])},
   k25: {intro: ['Bo verkoopt zakjes koekjes op een markt.', 'Ze berekent haar winst in euro\'s met de formule:', 'F:2,50 × (aantal zakjes − 6) = winst'], links: () => kaartF('2,50 × (aantal zakjes − 6) = winst')},
   kO25:{intro: ['Esra verkoopt kaarten voor een goed doel.', 'Ze berekent haar winst in euro\'s met de formule:', 'F:3 × (aantal kaarten − 5) = winst'], links: () => kaartF('3 × (aantal kaarten − 5) = winst')},
-  kU5: {intro: ['Je hebt twee formules.'], links: () => formuleLijst('Formules', [['A', '0,5(m − 5) = p'], ['B', '3m + 2 = p']])}
+  kU5: {intro: ['Je hebt twee formules.'], links: () => formuleLijst('Formules', [['A', '0,5(m − 5) = p'], ['B', '2m + 2 = p']])}
 });
 SECTIES.push(
  {id: 'k4', titel: '§ 2.4 Werken met formules', niveau: ['k'], items: [
@@ -1292,7 +1293,7 @@ SECTIES.push(
    hint: ['Vul −1 in: −1 × 15 + 30 = …', '−1 × 15 = −15'], uitleg: ['−2 × 15 + 30 = −30 + 30 = 0', '−1 × 15 + 30 = −15 + 30 = 15', 'Daarna 30, 45, 60, 75.']},
   {id: 'K20c', nr: '20', deel: 'c', ctx: 'k20', dom: DK4, eind: TEKENT, vraag: ['Teken de grafiek bij de tabellen van 19c en 20b.', 'Klik op minstens 3 punten.', 'Verkeerd punt?', 'Gebruik de gum.'], type: 'grafiek', g: GK20, f: fK19, min: 3, bron: ['K19c', 'K20b'],
    hint: ['Gebruik bijvoorbeeld (−2, 0), (0, 30) en (4, 90).'], uitleg: ['Punt (−2, 0)', 'Punt (0, 30)', 'Punt (5, 105)', 'De punten liggen op een rechte lijn.']},
-  {id: 'K20d', nr: '20', deel: 'd–e', ctx: 'k20g', dom: DK4, vraag: ['Gebruik de grafiek.'], type: 'stappen',
+  {id: 'K20d', aflees: [[-2,0],[6,120]], nr: '20', deel: 'd–e', ctx: 'k20g', dom: DK4, vraag: ['Gebruik de grafiek.'], type: 'stappen',
    delen: [{letter: 'd', bij: 0, vraag: ['Eerst was het bad leeg.', 'Hoe laat is Fatima begonnen?']}, {letter: 'e', bij: 1, vraag: ['Het bad is vol bij 120 liter.', 'Hoe laat is dat?']}],
    velden: [{lab: 'Ze is begonnen om', soort: 'keuze', opties: [KIES, '13:58 uur', '14:02 uur', '13:52 uur'], ans: 1}, {tpl: 'Bij 120 liter is tijd = {}', ans: [6]}, {lab: 'Dat is', soort: 'keuze', opties: [KIES, '20:00 uur', '14:06 uur', '14:60 uur'], ans: 2}],
    hint: ['Leeg: aantal liters = 0. Waar raakt de grafiek de horizontale as?', 'Zoek 120 op de verticale as.'],
@@ -1300,20 +1301,20 @@ SECTIES.push(
   {id: 'K21', nr: '21', deel: '', ctx: 'k21', dom: DK4, eind: NEGGETAL, route: ['o', 'd'], vraag: ['Maak de berekening af.', 'Vul in elk vakje een getal in.'], type: 'stappen', begin: '−5 × h + 12 = p',
    velden: [{tpl: '−5 × {} + 12 = p', ans: [-3], invul: true}, {tpl: '{} + 12 = {}', ans: [15, 27]}, {tpl: 'Dus p = {}', ans: [27]}],
    hint: ['Vul −3 in op de plek van h.', 'Min keer min is plus.'], uitleg: ['−5 × −3 + 12 = p', '15 + 12 = 27', 'Dus p = 27.'], fouten: {'-15': 'Min × min = plus vergeten'}},
-  {id: 'K22', nr: '22', deel: 'a', ctx: 'k22', dom: DK4, eind: NEGGETAL, route: ['d', 'u'], vraag: ['Laat met een berekening zien dat w = 14 als t = −2.'], type: 'stappen', begin: '8 − 3 × t = w',
-   velden: [{tpl: '8 − 3 × {} = w', ans: [-2], invul: true}, {tpl: '8 − {} = {}', ans: [-6, 14]}, {tpl: 'Dus w = {}', ans: [14]}],
-   hint: ['Eerst keer: 3 × −2.', 'Min min wordt plus: 8 − −6 = 8 + 6.'], uitleg: ['8 − 3 × −2 = w', '8 − −6 = 8 + 6 = 14', 'Dus w = 14.'], fouten: {'2': 'Min min wordt plus vergeten'}},
+  {id: 'K22', nr: '22', deel: 'a', ctx: 'k22', dom: DK4, eind: NEGGETAL, route: ['d', 'u'], vraag: ['Laat met een berekening zien dat w = 12 als t = −2.'], type: 'stappen', begin: '8 − 2 × t = w',
+   velden: [{tpl: '8 − 2 × {} = w', ans: [-2], invul: true}, {tpl: '8 − {} = {}', ans: [-4, 12]}, {tpl: 'Dus w = {}', ans: [12]}],
+   hint: ['Eerst keer: 2 × −2.', 'Min min wordt plus: 8 − −4 = 8 + 4.'], uitleg: ['8 − 2 × −2 = w', '8 − −4 = 8 + 4 = 12', 'Dus w = 12.'], fouten: {'4': 'Min min wordt plus vergeten'}},
   {id: 'K22b', nr: '22', deel: 'b', ctx: 'k22', dom: DK4, eind: TABELF, route: ['d', 'u'], vraag: ['Vul de tabel in.'], type: 'tabel', kop: T22.kop, xs: T22.xs, ans: T22.ans, gegeven: [1],
-   hint: ['Vul t = 0 in: 8 − 3 × 0 = 8.', 'Elke stap naar rechts wordt w 3 kleiner.'], uitleg: ['t = −3: 8 − 3 × −3 = 8 + 9 = 17', 't = 1: 8 − 3 = 5', 't = 4: 8 − 12 = −4']},
+   hint: ['Vul t = 0 in: 8 − 2 × 0 = 8.', 'Elke stap naar rechts wordt w 2 kleiner.'], uitleg: ['t = −3: 8 − 2 × −3 = 8 + 6 = 14', 't = 1: 8 − 2 = 6', 't = 4: 8 − 8 = 0']},
   {id: 'K22c', nr: '22', deel: 'c', ctx: 'k22', dom: DK4, eind: TEKENT, route: ['d', 'u'], vraag: ['Teken de grafiek bij de tabel.', 'Klik op minstens 3 punten.'], type: 'grafiek', g: GK22, f: fK22, min: 3, bron: ['K22b'],
-   hint: ['Gebruik de punten uit je tabel, bijvoorbeeld (0, 8) en (1, 5).'], uitleg: ['Punt (−3, 17)', 'Punt (0, 8)', 'Punt (4, −4)', 'De grafiek gaat naar beneden.']},
-  {id: 'KO22', nr: 'O22', deel: 'a', ctx: 'kO22', dom: DK4, eind: NEGGETAL, route: ['o'], vraag: ['Maak de berekening voor z = −3 af.'], type: 'stappen', begin: '3 × z − 5 = p',
-   velden: [{tpl: '3 × {} − 5 = p', ans: [-3], invul: true}, {tpl: '{} − 5 = {}', ans: [-9, -14]}, {tpl: 'Dus p = {}', ans: [-14]}],
-   hint: ['3 × −3 = −9.', 'Van −9 nog 5 omlaag.'], uitleg: ['3 × −3 − 5 = p', '−9 − 5 = −14', 'Dus p = −14.']},
+   hint: ['Gebruik de punten uit je tabel, bijvoorbeeld (0, 8) en (1, 6).'], uitleg: ['Punt (−3, 14)', 'Punt (0, 8)', 'Punt (4, 0)', 'De grafiek gaat naar beneden.']},
+  {id: 'KO22', nr: 'O22', deel: 'a', ctx: 'kO22', dom: DK4, eind: NEGGETAL, route: ['o'], vraag: ['Maak de berekening voor z = −3 af.'], type: 'stappen', begin: '2 × z − 4 = p',
+   velden: [{tpl: '2 × {} − 4 = p', ans: [-3], invul: true}, {tpl: '{} − 4 = {}', ans: [-6, -10]}, {tpl: 'Dus p = {}', ans: [-10]}],
+   hint: ['2 × −3 = −6.', 'Van −6 nog 4 omlaag.'], uitleg: ['2 × −3 − 4 = p', '−6 − 4 = −10', 'Dus p = −10.']},
   {id: 'KO22b', nr: 'O22', deel: 'b', ctx: 'kO22', dom: DK4, eind: TABELF, route: ['o'], vraag: ['Vul de tabel verder in.'], type: 'tabel', kop: TO22.kop, xs: TO22.xs, ans: TO22.ans, gegeven: [0],
-   hint: ['Elke stap naar rechts komt er 3 bij.'], uitleg: ['z = −2: 3 × −2 − 5 = −11', 'z = 0: −5', 'z = 3: 9 − 5 = 4']},
+   hint: ['Elke stap naar rechts komt er 2 bij.'], uitleg: ['z = −2: 2 × −2 − 4 = −8', 'z = 0: −4', 'z = 3: 6 − 4 = 2']},
   {id: 'KO22c', nr: 'O22', deel: 'c', ctx: 'kO22', dom: DK4, eind: TEKENT, route: ['o'], vraag: ['Teken de grafiek bij de tabel.', 'Klik op minstens 3 punten.'], type: 'grafiek', g: GKO22, f: fKO22, min: 3, bron: ['KO22b'],
-   hint: ['Gebruik bijvoorbeeld (0, −5) en (1, −2).'], uitleg: ['Punt (−3, −14)', 'Punt (0, −5)', 'Punt (3, 4)']},
+   hint: ['Gebruik bijvoorbeeld (0, −4) en (1, −2).'], uitleg: ['Punt (−3, −10)', 'Punt (0, −4)', 'Punt (3, 2)']},
   {id: 'K23a', nr: '23', deel: 'a', ctx: 'k23', dom: DK4, eind: LETTERF, vraag: ['Schrijf korter:', 'F:6 × p − 9 = q'], type: 'formule', orig: '6*p-9=q', vars: ['p'], zonderKeer: true,
    hint: ['Laat het × tussen 6 en p weg.'], uitleg: ['6 × p − 9 = q', 'wordt', '6p − 9 = q']},
   {id: 'K23b', nr: '23', deel: 'b', ctx: 'k23', dom: DK4, eind: LETTERF, vraag: ['Schrijf korter:', 'F:5 × (k + 4) = m'], type: 'formule', orig: '5*(k+4)=m', vars: ['k'], zonderKeer: true,
@@ -1349,9 +1350,9 @@ SECTIES.push(
   {id: 'KU5', nr: 'U5', deel: 'a (A)', ctx: 'kU5', dom: DK4, eind: NEGGETAL, route: ['u'], vraag: ['Maak een tabel bij formule A.'], type: 'tabel', kop: TU5A.kop, xs: TU5A.xs, ans: TU5A.ans,
    hint: ['m = −2: 0,5 × (−2 − 5) = 0,5 × −7'], uitleg: ['m = −2: −3,5', 'm = 0: −2,5', 'm = 3: −1']},
   {id: 'KU5b', nr: 'U5', deel: 'a (B)', ctx: 'kU5', dom: DK4, eind: NEGGETAL, route: ['u'], vraag: ['Maak een tabel bij formule B.'], type: 'tabel', kop: TU5B.kop, xs: TU5B.xs, ans: TU5B.ans,
-   hint: ['m = −2: 3 × −2 + 2'], uitleg: ['m = −2: −6 + 2 = −4', 'm = 0: 2', 'm = 3: 11']},
+   hint: ['m = −2: 2 × −2 + 2'], uitleg: ['m = −2: −4 + 2 = −2', 'm = 0: 2', 'm = 3: 8']},
   {id: 'KU5c', nr: 'U5', deel: 'b', ctx: 'kU5', dom: DK4, eind: TEKENT, route: ['u'], vraag: ['Teken de grafiek bij formule B.', 'Klik op minstens 3 punten.'], type: 'grafiek', g: GKU5, f: fKU5B, min: 3, bron: ['KU5b'],
-   hint: ['Gebruik (0, 2) en (1, 5).'], uitleg: ['Punt (−2, −4)', 'Punt (0, 2)', 'Punt (3, 11)']}
+   hint: ['Gebruik (0, 2) en (1, 4).'], uitleg: ['Punt (−2, −2)', 'Punt (0, 2)', 'Punt (3, 8)']}
  ]}
 );
 
@@ -1394,24 +1395,24 @@ SECTIES.push(
    velden: [{tpl: '3 × ({} + 4) = q', ans: [1]}, {tpl: '3 × {} = {}', ans: [5, 15]}, {tpl: '❶ 12 + 3 × 2 = {}', ans: [18]}, {tpl: '❷ 3 × 2 − 12 = {}', ans: [-6]},
             {lab: 'Ook bij de tabel hoort', soort: 'keuze', opties: [KIES, '❶', '❷'], ans: 1}],
    hint: ['Eerst wat tussen haakjes staat.', 'In de tabel hoort bij p = 2 de uitkomst 18.'], uitleg: ['a: 3 × (1 + 4) = 3 × 5 = 15', 'b: ❶ geeft 18, ❷ geeft −6.', 'c: formule ❶ hoort ook bij de tabel.']},
-  {id: 'K28', nr: '28', deel: '', ctx: 'k28', dom: DK5, vraag: ['Zoek uit welke formule bij de grafiek hoort.'], type: 'stappen',
+  {id: 'K28', aflees: [[0,1],[1,4]], nr: '28', deel: '', ctx: 'k28', dom: DK5, vraag: ['Zoek uit welke formule bij de grafiek hoort.'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Reken bij beide formules s uit voor p = 0 en p = 1.']}, {letter: 'b', bij: 2, vraag: ['Lees twee punten van de grafiek af.']}, {letter: 'c', bij: 3, vraag: ['Welke formule hoort bij de grafiek?']}],
    velden: [{tpl: '❶ p = 0: {}   p = 1: {}', ans: [3, 6]}, {tpl: '❷ p = 0: {}   p = 1: {}', ans: [1, 4]}, {tpl: 'De grafiek gaat door (0, {}) en (1, {})', ans: [1, 4]},
             {lab: 'Bij de grafiek hoort', soort: 'keuze', opties: [KIES, '❶', '❷'], ans: 2}],
    hint: ['3(p + 1) bij p = 0: 3 × (0 + 1).', 'Kijk waar de grafiek de verticale as snijdt.'], uitleg: ['❶ geeft 3 en 6.', '❷ geeft 1 en 4.', 'De grafiek gaat door (0, 1) en (1, 4).', 'Formule ❷ hoort bij de grafiek.']},
-  {id: 'K29', nr: '29', deel: '', ctx: 'k29', dom: DK5, route: ['o', 'd'], vraag: ['Zoek uit welke formule bij de grafiek hoort.'], type: 'stappen',
+  {id: 'K29', aflees: [[0,-3],[2,3]], nr: '29', deel: '', ctx: 'k29', dom: DK5, route: ['o', 'd'], vraag: ['Zoek uit welke formule bij de grafiek hoort.'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Vul in.']}, {letter: 'b', bij: 1, vraag: ['Vul bij beide formules k = 0 en k = 2 in.']}, {letter: 'c', bij: 3, vraag: ['Welke formule hoort bij de grafiek?']}],
    velden: [{tpl: 'De grafiek gaat door (0, {}) en (2, {})', ans: [-3, 3]}, {tpl: '❶ 3 × (0 − 1) = {}   3 × (2 − 1) = {}', ans: [-3, 3]}, {tpl: '❷ 3 × 0 − 1 = {}   3 × 2 − 1 = {}', ans: [-1, 5]},
             {lab: 'Bij de grafiek hoort', soort: 'keuze', opties: [KIES, '❶', '❷'], ans: 1}],
    hint: ['Lees af bij k = 0 en bij k = 2.', 'Bij welke formule krijg je dezelfde getallen?'], uitleg: ['a: (0, −3) en (2, 3).', 'b: ❶ geeft −3 en 3. ❷ geeft −1 en 5.', 'c: formule ❶ hoort bij de grafiek.']},
-  {id: 'K30', nr: '30', deel: '', ctx: 'k30', dom: DK5, route: ['d', 'u'], vraag: ['Welke formules horen bij de grafieken?'], type: 'stappen',
+  {id: 'K30', aflees: [[0,1],[2,2],[0,8],[2,4]], nr: '30', deel: '', ctx: 'k30', dom: DK5, route: ['d', 'u'], vraag: ['Welke formules horen bij de grafieken?'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Lees bij beide grafieken twee punten af.']}, {letter: 'b', bij: 2, vraag: ['Vul d = 0 en d = 2 in de formules in.', 'Welke formule hoort waarbij?']}],
    velden: [{tpl: '① gaat door (0, {}) en (2, {})', ans: [1, 2]}, {tpl: '② gaat door (0, {}) en (2, {})', ans: [8, 4]},
             {lab: 'Bij grafiek ① hoort formule', soort: 'keuze', opties: [KIES, 'A', 'B', 'C'], ans: 3}, {lab: 'Bij grafiek ② hoort formule', soort: 'keuze', opties: [KIES, 'A', 'B', 'C'], ans: 1},
             {lab: 'Nergens bij hoort formule', soort: 'keuze', opties: [KIES, 'A', 'B', 'C'], ans: 2}],
    hint: ['Kijk bij d = 0 en bij d = 2.', 'A bij d = 2: 2 × (4 − 2) = 4.', 'C bij d = 2: 2 : 2 + 1 = 2.'],
    uitleg: ['① gaat door (0, 1) en (2, 2). C geeft 1 en 2.', '② gaat door (0, 8) en (2, 4). A geeft 8 en 4.', 'B geeft 8 en 0. B hoort nergens bij.']},
-  {id: 'KO30', nr: 'O30', deel: '', ctx: 'kO30', dom: DK5, route: ['o'], vraag: ['Welke formule hoort bij de grafiek?'], type: 'stappen',
+  {id: 'KO30', aflees: [[0,-4],[2,0]], nr: 'O30', deel: '', ctx: 'kO30', dom: DK5, route: ['o'], vraag: ['Welke formule hoort bij de grafiek?'], type: 'stappen',
    delen: [{letter: 'a', bij: 0, vraag: ['Vul in.']}, {letter: 'b', bij: 1, vraag: ['Vul g = 0 en g = 2 in de twee formules in.']}, {letter: 'c', bij: 3, vraag: ['Welke formule hoort bij de grafiek?']}],
    velden: [{tpl: 'De grafiek gaat door (0, {}) en (2, {})', ans: [-4, 0]}, {tpl: '❶ 2 × (0 − 2) = {}   2 × (2 − 2) = {}', ans: [-4, 0]}, {tpl: '❷ −2 + 2 × 0 = {}   −2 + 2 × 2 = {}', ans: [-2, 2]},
             {lab: 'Bij de grafiek hoort', soort: 'keuze', opties: [KIES, '❶', '❷'], ans: 1}],
